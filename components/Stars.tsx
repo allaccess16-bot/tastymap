@@ -32,5 +32,5 @@ export function StarInput({ value, onChange }: { value: number; onChange: (v: nu
 export function Score({ r }: { r: { avg_rating: number; review_count: number } }) {
   return r.review_count
     ? <span className="score"><b>{r.avg_rating.toFixed(1)}</b><small>/{MAX_RATING}</small></span>
-    : <span className="score none">NEW</span>;
+    : <span className="score none">—</span>;
 }

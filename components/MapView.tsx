@@ -96,7 +96,7 @@ function HqCompass() {
       const size = map.getSize();
       const p = map.latLngToContainerPoint([HQ.lat, HQ.lng]);
       const leftInset = window.innerWidth > DESKTOP ? PANEL_W + 8 : 0;
-      const top = window.innerWidth > DESKTOP ? 140 : 120; // 우상단 버튼 영역 회피
+      const top = window.innerWidth > DESKTOP ? 140 : 150; // 우상단 버튼 영역 회피
       const bottom = 70;
       const inside = p.x >= leftInset + 10 && p.x <= size.x - 10 && p.y >= 10 && p.y <= size.y - 10;
       const cx = (leftInset + size.x) / 2;

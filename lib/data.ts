@@ -37,6 +37,8 @@ function demoRestaurants(): Restaurant[] {
     hours: null, phone: null, parking: null, signature: null, price_level: null, description: null,
     meal_times: ["lunch", "dinner"], tags: [], has_private_room: false, good_for_vip: false, good_for_group: false,
     location_verified: false, source: null,
+    drive_min: null, drive_km: null, drive_source: null, drive_updated_at: null,
+    kakao_rating: null, kakao_review_count: null, kakao_place_url: null, kakao_checked_at: null,
     ...r,
     id: key, created_by: "seed", created_at: "2026-12-01T00:00:00Z",
   }));
@@ -110,4 +112,51 @@ export async function addRestaurant(r: NewRestaurant): Promise<string> {
   const { data, error } = await sb.from("restaurants").insert(r).select("id").single();
   if (error) throw new Error(error.message.includes("within_10km") ? "HQ 반경 10km 밖의 위치입니다" : error.message);
   return data.id as string;
+}
+
+/* ================= 관리자 ================= */
+const ADMIN_KEY = "cnmap.admin";
+
+export function getAdminPass(): string | null {
+  try { return sessionStorage.getItem(ADMIN_KEY); } catch { return null; }
+}
+export function clearAdmin() {
+  try { sessionStorage.removeItem(ADMIN_KEY); } catch {}
+}
+
+async function adminRpc(fn: string, args: Record<string, unknown>): Promise<boolean> {
+  if (!sb) throw new Error("데모 모드에서는 관리자 기능을 쓸 수 없습니다");
+  const pass = getAdminPass();
+  if (!pass) throw new Error("관리자 로그인이 필요합니다");
+  const { data, error } = await sb.rpc(fn, { p_pass: pass, ...args });
+  if (error) throw new Error(error.message);
+  if (data === false) throw new Error("권한이 없거나 대상이 없습니다 (비밀번호 변경 여부 확인)");
+  return true;
+}
+
+export async function adminLogin(pass: string): Promise<boolean> {
+  if (!sb) throw new Error("데모 모드에서는 관리자 기능을 쓸 수 없습니다");
+  const { data, error } = await sb.rpc("admin_login", { p_pass: pass });
+  if (error) throw new Error(error.message);
+  if (data) { try { sessionStorage.setItem(ADMIN_KEY, pass); } catch {} }
+  return !!data;
+}
+
+export const adminChangePassword = async (next: string) => {
+  await adminRpc("admin_change_password", { p_new: next });
+  try { sessionStorage.setItem(ADMIN_KEY, next); } catch {}
+};
+export const adminDeleteReview = (id: string) => adminRpc("admin_delete_review", { p_id: id });
+export const adminUpdateReview = (id: string, v: { rating: number; comment: string; nickname: string; visit_purpose: string | null }) =>
+  adminRpc("admin_update_review", { p_id: id, p_rating: v.rating, p_comment: v.comment, p_nickname: v.nickname, p_visit_purpose: v.visit_purpose ?? "" });
+export const adminUpdateRestaurant = (id: string, patch: Record<string, unknown>) => adminRpc("admin_update_restaurant", { p_id: id, p: patch });
+export const adminDeleteRestaurant = (id: string) => adminRpc("admin_delete_restaurant", { p_id: id });
+
+export async function adminRecomputeDrive(onlyMissing: boolean) {
+  const pass = getAdminPass();
+  if (!pass) throw new Error("관리자 로그인이 필요합니다");
+  const res = await fetch("/api/drive", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pass, onlyMissing }) });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.error ?? `실패 (${res.status})`);
+  return j as { updated: number; source: "kakao" | "estimate"; failed: string[] };
 }

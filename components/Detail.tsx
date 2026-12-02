@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
-import { addReview, deleteReview, listReviews } from "@/lib/data";
+import { addReview, adminDeleteReview, adminUpdateReview, deleteReview, listReviews } from "@/lib/data";
 import { AREAS, MAX_RATING, PURPOSES, catMeta, priceOf } from "@/lib/config";
 import { formatKm, fromHq } from "@/lib/geo";
 import { splitAddress } from "@/lib/addr";
+import { estimateLunchMin, osrmRoute } from "@/lib/drive";
 import type { Restaurant, Review } from "@/lib/types";
 import { Score, StarInput, Stars } from "./Stars";
 
@@ -26,7 +27,56 @@ async function copyText(text: string) {
   }
 }
 
-export default function Detail({ r, no, onBack, onChanged }: { r: Restaurant; no?: number; onBack: () => void; onChanged: () => void }) {
+/** 차량 이동시간: DB 값이 없으면 도로 경로로 즉석 추정 (저장하지 않음) */
+function useDrive(r: Restaurant) {
+  const [live, setLive] = useState<{ min: number; km: number } | null>(null);
+  useEffect(() => {
+    setLive(null);
+    if (r.drive_min != null) return;
+    let alive = true;
+    osrmRoute(r.lat, r.lng).then((o) => alive && setLive({ min: estimateLunchMin(o.freeMin), km: o.km })).catch(() => {});
+    return () => { alive = false; };
+  }, [r.id, r.drive_min, r.lat, r.lng]);
+  if (r.drive_min != null) return { min: r.drive_min, km: r.drive_km, source: r.drive_source ?? "estimate" };
+  if (live) return { min: live.min, km: live.km, source: "estimate" as const };
+  return null;
+}
+
+function ReviewEditor({ v, onDone }: { v: Review; onDone: (changed: boolean) => void }) {
+  const [rating, setRating] = useState(v.rating);
+  const [nickname, setNickname] = useState(v.nickname);
+  const [comment, setComment] = useState(v.comment);
+  const [purpose, setPurpose] = useState(v.visit_purpose ?? "");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true); setErr("");
+    try { await adminUpdateReview(v.id, { rating, nickname: nickname.trim(), comment: comment.trim(), visit_purpose: purpose || null }); onDone(true); }
+    catch (e: any) { setErr(e.message); setBusy(false); }
+  };
+  return (
+    <div className="rv-edit">
+      <StarInput value={rating} onChange={setRating} />
+      <div className="row">
+        <input maxLength={20} value={nickname} onChange={(e) => setNickname(e.target.value)} aria-label="닉네임" />
+        <select value={purpose} onChange={(e) => setPurpose(e.target.value)} aria-label="방문 목적">
+          <option value="">방문 목적 없음</option>
+          {PURPOSES.map((p) => <option key={p}>{p}</option>)}
+        </select>
+      </div>
+      <textarea rows={3} maxLength={500} value={comment} onChange={(e) => setComment(e.target.value)} aria-label="리뷰 내용" />
+      {err && <p className="err">{err}</p>}
+      <div className="row end">
+        <button className="btn sm ghost" onClick={() => onDone(false)}>취소</button>
+        <button className="btn sm primary" disabled={busy || !comment.trim() || !nickname.trim()} onClick={save}>{busy ? "저장 중…" : "저장"}</button>
+      </div>
+    </div>
+  );
+}
+
+export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit }: {
+  r: Restaurant; no?: number; isAdmin: boolean; onBack: () => void; onChanged: () => void; onEdit: () => void;
+}) {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [rating, setRating] = useState(0);
@@ -37,6 +87,8 @@ export default function Detail({ r, no, onBack, onChanged }: { r: Restaurant; no
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const drive = useDrive(r);
 
   const load = () => {
     setLoading(true);
@@ -45,6 +97,7 @@ export default function Detail({ r, no, onBack, onChanged }: { r: Restaurant; no
   useEffect(() => {
     load();
     setMsg(null);
+    setEditing(null);
     try { setNickname(localStorage.getItem(NICK_KEY) ?? ""); } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [r.id]);
@@ -62,7 +115,7 @@ export default function Detail({ r, no, onBack, onChanged }: { r: Restaurant; no
       await addReview({ restaurant_id: r.id, nickname: nickname.trim(), rating, comment: comment.trim(), visit_purpose: purpose || null, password });
       try { localStorage.setItem(NICK_KEY, nickname.trim()); } catch {}
       setRating(0); setComment(""); setPurpose(""); setPassword("");
-      setMsg({ kind: "ok", text: "리뷰가 등록되었어요. 고마워요! 🎉" });
+      setMsg({ kind: "ok", text: "리뷰가 등록되었어요. 고마워요!" });
       load();
       onChanged();
     } catch (err: any) {
@@ -72,12 +125,16 @@ export default function Detail({ r, no, onBack, onChanged }: { r: Restaurant; no
     }
   };
 
-  const remove = async (id: string) => {
-    const pw = prompt("작성할 때 입력한 비밀번호를 입력하세요");
-    if (!pw) return;
+  const remove = async (v: Review) => {
     try {
-      const ok = await deleteReview(id, pw);
-      if (!ok) return alert("비밀번호가 일치하지 않습니다.");
+      if (isAdmin) {
+        if (!confirm(`${v.nickname}님의 리뷰를 삭제할까요?`)) return;
+        await adminDeleteReview(v.id);
+      } else {
+        const pw = prompt("작성할 때 입력한 비밀번호를 입력하세요");
+        if (!pw) return;
+        if (!(await deleteReview(v.id, pw))) return alert("비밀번호가 일치하지 않습니다.");
+      }
       load();
       onChanged();
     } catch (e: any) {
@@ -96,106 +153,119 @@ export default function Detail({ r, no, onBack, onChanged }: { r: Restaurant; no
   const meta = catMeta(r.category);
   const price = priceOf(r.price_level);
   const zone = AREAS[r.area as keyof typeof AREAS];
-  const fullAddress = r.address ? [r.address, r.address_detail].filter(Boolean).join(" ") : null;
   const split = r.address ? splitAddress(r.address) : null;
   const extra = [split?.extra, r.address_detail].filter(Boolean).join(" · ");
-  const q = encodeURIComponent(split ? split.navi : `${r.name} 청라`);
+  const q = encodeURIComponent(split ? `${r.name} ${split.navi}` : `${r.name} 청라`);
   const dist = fromHq(r.lat, r.lng);
-  const dist5 = [7, 6, 5, 4, 3, 2, 1].map((n) => [n, reviews.filter((v) => v.rating === n).length] as const);
-  const maxCount = Math.max(1, ...dist5.map(([, c]) => c));
+  const hist = [7, 6, 5, 4, 3, 2, 1].map((n) => [n, reviews.filter((v) => v.rating === n).length] as const);
+  const maxCount = Math.max(1, ...hist.map(([, c]) => c));
 
   return (
     <div className="detail">
-      <button className="back" onClick={onBack}>← 가이드 목록</button>
-
-      <div className="ticket" style={{ ["--c" as any]: meta.color }}>
-        <div className="ticket-top">
-          <span className="ticket-emoji">{meta.emoji}</span>
-          <div className="ticket-title">
-            <div className="ticket-kicker">
-              {no != null && <span className="no">No.{no}</span>}
-              {zone && zone.label !== "기타" && <span>{zone.emoji} {zone.label}</span>}
-            </div>
-            <h2>{r.name}</h2>
-            <div className="ticket-cats">
-              <span className="chip solid">{r.category}</span>
-              {r.subcategory && <span className="chip">{r.subcategory}</span>}
-              {price && <span className="chip price">{price.label} <small>{price.range}</small></span>}
-            </div>
-          </div>
-        </div>
-        <div className="ticket-score">
-          <Score r={r} />
-          <div>
-            <Stars value={r.avg_rating} size={15} />
-            <div className="muted small">리뷰 {r.review_count}개 · HQ에서 {formatKm(dist)}</div>
-          </div>
-        </div>
-        <div className="badges">
-          {r.meal_times?.includes("lunch") && <span className="badge lunch">☀️ 점심</span>}
-          {r.meal_times?.includes("dinner") && <span className="badge dinner">🌙 저녁</span>}
-          {r.good_for_vip && <span className="badge vip">👑 접대·VIP</span>}
-          {r.has_private_room && <span className="badge">🚪 룸</span>}
-          {r.good_for_group && <span className="badge">👥 단체</span>}
-          {r.vip_votes > 0 && <span className="badge vip">접대·감사 방문 {r.vip_votes}회</span>}
-        </div>
+      <div className="detail-top">
+        <button className="back" onClick={onBack}>← 목록</button>
+        {isAdmin && <button className="btn sm admin-btn" onClick={onEdit}>✏️ 가게 정보 수정</button>}
       </div>
 
-      {/* 내비 입력용 주소 */}
+      <header className="hero" style={{ ["--c" as any]: meta.color }}>
+        <span className="hero-icon">{meta.emoji}</span>
+        <div className="hero-body">
+          <div className="hero-kicker">
+            {no != null && <span className="no">No.{no}</span>}
+            {zone && zone.label !== "기타" && <span>{zone.emoji} {zone.label}</span>}
+          </div>
+          <h2>{r.name}</h2>
+          <div className="chips-row">
+            <span className="chip solid">{r.category}</span>
+            {r.subcategory && <span className="chip">{r.subcategory}</span>}
+            {price && <span className="chip">{price.label} · {price.range}</span>}
+          </div>
+        </div>
+      </header>
+
+      <div className="stats">
+        <div className="stat">
+          <span className="stat-label">동료 평점</span>
+          <Score r={r} />
+          <span className="stat-sub">{r.review_count ? `리뷰 ${r.review_count}개` : "아직 없음"}</span>
+        </div>
+        <div className="stat">
+          <span className="stat-label">카카오맵</span>
+          {r.kakao_rating != null ? (
+            <span className="score kakao"><b>{Number(r.kakao_rating).toFixed(1)}</b><small>/5</small></span>
+          ) : <span className="score none">—</span>}
+          <span className="stat-sub">
+            {r.kakao_rating != null
+              ? `${r.kakao_review_count != null ? `리뷰 ${r.kakao_review_count.toLocaleString()} · ` : ""}${r.kakao_checked_at ? r.kakao_checked_at.slice(2).replaceAll("-", ".") + " 기준" : ""}`
+              : <a href={r.kakao_place_url ?? `https://map.kakao.com/?q=${q}`} target="_blank" rel="noreferrer">카카오맵 보기</a>}
+          </span>
+        </div>
+        <div className="stat">
+          <span className="stat-label">점심 차량</span>
+          {drive ? <span className="score drive"><b>{drive.min}</b><small>분</small></span> : <span className="score none">…</span>}
+          <span className="stat-sub">{drive ? `${drive.km ?? "-"}km · ${drive.source === "kakao" ? "카카오 예측" : "추정"}` : "계산 중"}</span>
+        </div>
+      </div>
+      <p className="hint tight">🚗 HQ 출발, 평일 11:30~13:00 교통 기준 · 직선거리 {formatKm(dist)}{drive?.source !== "kakao" ? " · 추정치는 도로 경로에 점심 혼잡을 가정해 보정한 값" : ""}</p>
+
+      <div className="badges">
+        {r.meal_times?.includes("lunch") && <span className="badge">☀️ 점심</span>}
+        {r.meal_times?.includes("dinner") && <span className="badge">🌙 저녁</span>}
+        {r.good_for_vip && <span className="badge vip">👑 접대·VIP</span>}
+        {r.has_private_room && <span className="badge">🚪 룸</span>}
+        {r.good_for_group && <span className="badge">👥 단체</span>}
+        {r.vip_votes > 0 && <span className="badge vip">접대·감사 방문 {r.vip_votes}회</span>}
+      </div>
+
       <section className="navi">
-        <div className="navi-head">🚗 내비게이션 입력용 주소</div>
-        {fullAddress ? (
+        <div className="navi-head"><span>🚗 내비 입력용 주소</span>{r.parking && <span className="navi-park">🅿️ {r.parking}</span>}</div>
+        {split ? (
           <>
-            <div className="navi-label">도로명</div>
-            <div className="navi-addr">{split!.navi}</div>
+            <div className="navi-addr">{split.navi}</div>
             {extra && <div className="navi-detail">🏢 {extra}</div>}
-            {r.jibun_address && (<><div className="navi-label">지번</div><div className="navi-jibun">{r.jibun_address}</div></>)}
+            {r.jibun_address && <div className="navi-jibun">지번 {r.jibun_address}</div>}
             <div className="navi-actions">
-              <button className="btn-candy" onClick={() => copy("addr", split!.navi)}>{copied === "addr" ? "✓ 복사됨" : "📋 도로명 복사"}</button>
-              <button className="btn-soft" onClick={() => copy("name", r.name)}>{copied === "name" ? "✓ 복사됨" : "상호명 복사"}</button>
+              <button className="btn primary" onClick={() => copy("addr", split.navi)}>{copied === "addr" ? "✓ 복사됨" : "도로명 주소 복사"}</button>
+              <button className="btn" onClick={() => copy("name", r.name)}>{copied === "name" ? "✓ 복사됨" : "상호명 복사"}</button>
             </div>
-            <p className="navi-tip">위 <b>도로명 주소</b>를 내비에 입력하세요. 건물명·층·호수는 도착 후 참고용이에요.</p>
           </>
         ) : (
           <>
-            {r.jibun_address && (<><div className="navi-label">지번</div><div className="navi-addr">{r.jibun_address}</div></>)}
-            <div className="navi-missing">⚠️ 정확한 도로명 주소가 아직 확인되지 않았어요. {r.address_note ?? ""}<br />내비에서 <b>상호명</b>으로 검색해 주세요.</div>
+            {r.jibun_address && <div className="navi-addr">{r.jibun_address}</div>}
+            <div className="navi-missing">정확한 도로명 주소가 아직 확인되지 않았어요. {r.address_note ?? ""} 내비에서 <b>상호명</b>으로 검색해 주세요.</div>
             <div className="navi-actions">
-              <button className="btn-candy" onClick={() => copy("name", `${r.name} 청라`)}>{copied === "name" ? "✓ 복사됨" : "📋 검색어 복사"}</button>
-              {r.jibun_address && <button className="btn-soft" onClick={() => copy("jibun", r.jibun_address!)}>{copied === "jibun" ? "✓ 복사됨" : "지번 복사"}</button>}
+              <button className="btn primary" onClick={() => copy("name", `${r.name} 청라`)}>{copied === "name" ? "✓ 복사됨" : "검색어 복사"}</button>
+              {r.jibun_address && <button className="btn" onClick={() => copy("jibun", r.jibun_address!)}>{copied === "jibun" ? "✓ 복사됨" : "지번 복사"}</button>}
             </div>
           </>
         )}
-        {r.parking && <div className="navi-row"><span>🅿️ 주차</span><b>{r.parking}</b></div>}
       </section>
 
       <dl className="info">
-        {r.signature && (<><dt>🍽 대표메뉴</dt><dd>{r.signature}</dd></>)}
-        {price && (<><dt>💰 금액대</dt><dd>{price.label} · 1인 {price.range} <span className="muted">({price.name})</span></dd></>)}
-        {r.hours && (<><dt>🕐 영업</dt><dd>{r.hours}</dd></>)}
-        {r.phone && (<><dt>📞 전화</dt><dd><a href={`tel:${r.phone}`}>{r.phone}</a></dd></>)}
-        {r.description && (<><dt>📝 메모</dt><dd>{r.description}</dd></>)}
-        {r.tags?.length > 0 && (<><dt>🏷 태그</dt><dd>{r.tags.map((t) => <span key={t} className="tag">#{t}</span>)}</dd></>)}
+        {r.signature && (<><dt>대표메뉴</dt><dd>{r.signature}</dd></>)}
+        {price && (<><dt>금액대</dt><dd>1인 {price.range} <span className="muted">· {price.name}</span></dd></>)}
+        {r.hours && (<><dt>영업</dt><dd>{r.hours}</dd></>)}
+        {r.phone && (<><dt>전화</dt><dd><a href={`tel:${r.phone}`}>{r.phone}</a></dd></>)}
+        {r.description && (<><dt>메모</dt><dd>{r.description}</dd></>)}
+        {r.tags?.length > 0 && (<><dt>태그</dt><dd>{r.tags.map((t) => <span key={t} className="tag">#{t}</span>)}</dd></>)}
       </dl>
-      <p className="disclaimer">
-        {!r.location_verified && "지도 핀은 대략 위치일 수 있어요. "}영업시간·전화번호는 바뀔 수 있으니 방문 전 확인하세요.
-      </p>
+      <p className="hint">{!r.location_verified && "지도 핀은 대략 위치일 수 있어요. "}영업시간·전화번호는 바뀔 수 있으니 방문 전 확인하세요.</p>
 
       <div className="links">
-        <a href={`https://map.kakao.com/?q=${q}`} target="_blank" rel="noreferrer">카카오맵</a>
-        <a href={`https://map.naver.com/p/search/${q}`} target="_blank" rel="noreferrer">네이버지도</a>
-        <button onClick={share}>{copied === "share" ? "✓ 링크 복사" : "🔗 공유"}</button>
+        <a className="btn" href={r.kakao_place_url ?? `https://map.kakao.com/?q=${q}`} target="_blank" rel="noreferrer">카카오맵</a>
+        <a className="btn" href={`https://map.naver.com/p/search/${q}`} target="_blank" rel="noreferrer">네이버지도</a>
+        <button className="btn" onClick={share}>{copied === "share" ? "✓ 링크 복사" : "공유"}</button>
       </div>
 
       <section className="reviews">
-        <h3>⭐ 리뷰 & 별점 <span className="muted">({reviews.length})</span></h3>
+        <h3>리뷰 <span className="muted">{reviews.length}</span></h3>
 
         {reviews.length > 0 && (
           <div className="rdist">
-            <div className="dist-score"><Score r={r} /><Stars value={r.avg_rating} size={12} /></div>
-            <div className="dist-bars">
-              {dist5.map(([n, c]) => (
-                <div key={n} className="dist-row"><span>{n}</span><i><b style={{ width: `${(c / maxCount) * 100}%` }} /></i><span className="muted">{c}</span></div>
+            <div className="rdist-score"><Score r={r} /><Stars value={r.avg_rating} size={11} /></div>
+            <div className="rdist-bars">
+              {hist.map(([n, c]) => (
+                <div key={n} className="rdist-row"><span>{n}</span><i><b style={{ width: `${(c / maxCount) * 100}%` }} /></i><span className="muted">{c}</span></div>
               ))}
             </div>
           </div>
@@ -213,28 +283,36 @@ export default function Detail({ r, no, onBack, onChanged }: { r: Restaurant; no
           <textarea required maxLength={500} rows={3} placeholder="맛, 양, 분위기, 룸·주차, 접대 적합도 등을 자유롭게 남겨주세요" value={comment} onChange={(e) => setComment(e.target.value)} />
           <div className="row">
             <input type="password" minLength={4} maxLength={30} placeholder="삭제용 비밀번호 (4자+)" value={password} onChange={(e) => setPassword(e.target.value)} />
-            <button className="btn-candy" disabled={busy}>{busy ? "등록 중…" : "리뷰 등록"}</button>
+            <button className="btn accent" disabled={busy}>{busy ? "등록 중…" : "등록"}</button>
           </div>
           {msg && <p className={msg.kind === "ok" ? "ok" : "err"}>{msg.text}</p>}
         </form>
 
         {loading ? (
-          <p className="muted">불러오는 중…</p>
+          <p className="muted pad-sm">불러오는 중…</p>
         ) : reviews.length === 0 ? (
-          <p className="empty">아직 리뷰가 없어요. 첫 번째 리뷰어가 되어주세요! ✍️</p>
+          <p className="empty">아직 리뷰가 없어요. 첫 번째 리뷰어가 되어주세요.</p>
         ) : (
           <ul className="review-list">
             {reviews.map((v) => (
               <li key={v.id}>
-                <div className="rv-head">
-                  <span className="rv-score">{v.rating}<small>/{MAX_RATING}</small></span>
-                  <strong>{v.nickname}</strong>
-                  {v.visit_purpose && <span className="tag">{v.visit_purpose}</span>}
-                  <span className="muted small">{new Date(v.created_at).toLocaleDateString("ko-KR")}</span>
-                  <button className="link small" onClick={() => remove(v.id)}>삭제</button>
-                </div>
-                <Stars value={v.rating} size={12} />
-                <p>{v.comment}</p>
+                {editing === v.id ? (
+                  <ReviewEditor v={v} onDone={(changed) => { setEditing(null); if (changed) { load(); onChanged(); } }} />
+                ) : (
+                  <>
+                    <div className="rv-head">
+                      <span className="rv-score">{v.rating}<small>/{MAX_RATING}</small></span>
+                      <strong>{v.nickname}</strong>
+                      {v.visit_purpose && <span className="tag">{v.visit_purpose}</span>}
+                      <span className="muted small">{new Date(v.created_at).toLocaleDateString("ko-KR")}</span>
+                      <span className="rv-actions">
+                        {isAdmin && <button className="link small" onClick={() => setEditing(v.id)}>수정</button>}
+                        <button className="link small" onClick={() => remove(v)}>삭제</button>
+                      </span>
+                    </div>
+                    <p>{v.comment}</p>
+                  </>
+                )}
               </li>
             ))}
           </ul>

@@ -118,9 +118,9 @@ export default function AddPlace(props: {
   };
 
   return (
-    <form className="add" onSubmit={submit}>
+    <form className="form add" onSubmit={submit}>
       <button type="button" className="back" onClick={onCancel}>← 취소</button>
-      <h2>🎪 맛집 추가</h2>
+      <div className="form-title"><h2>맛집 추가</h2></div>
 
       {KAKAO_KEY && (
         <div className="kakao-search">
@@ -168,7 +168,7 @@ export default function AddPlace(props: {
         <label><input type="checkbox" checked={lunch} onChange={(e) => setLunch(e.target.checked)} /> ☀️ 점심 추천</label>
         <label><input type="checkbox" checked={dinner} onChange={(e) => setDinner(e.target.checked)} /> 🌙 저녁 추천</label>
       </div>
-      <fieldset className="addr-box">
+      <fieldset className="box">
         <legend>🚗 내비 입력용 주소</legend>
         <label>도로명 주소<input maxLength={120} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="예: 인천 서구 청라에메랄드로 79" /></label>
         <div className="row">
@@ -191,7 +191,7 @@ export default function AddPlace(props: {
       </div>
       <label>등록자<input maxLength={20} value={by} onChange={(e) => setBy(e.target.value)} placeholder="닉네임" /></label>
       {err && <p className="err">{err}</p>}
-      <button className="btn-candy wide" disabled={busy}>{busy ? "등록 중…" : "등록하기"}</button>
+      <button className="btn accent wide" disabled={busy}>{busy ? "등록 중…" : "등록하기"}</button>
     </form>
   );
 }

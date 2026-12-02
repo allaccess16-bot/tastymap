@@ -25,6 +25,14 @@ export type Restaurant = {
   source: string | null;
   created_by: string | null;
   created_at: string;
+  drive_min: number | null;
+  drive_km: number | null;
+  drive_source: "kakao" | "estimate" | null;
+  drive_updated_at: string | null;
+  kakao_rating: number | null;
+  kakao_review_count: number | null;
+  kakao_place_url: string | null;
+  kakao_checked_at: string | null;
   avg_rating: number;
   review_count: number;
   vip_votes: number;
@@ -40,7 +48,8 @@ export type Review = {
   created_at: string;
 };
 
-export type NewRestaurant = Omit<Restaurant, "id" | "source" | "created_at" | "avg_rating" | "review_count" | "vip_votes" | "created_by"> & {
+type Computed = "drive_min" | "drive_km" | "drive_source" | "drive_updated_at" | "kakao_rating" | "kakao_review_count" | "kakao_place_url" | "kakao_checked_at";
+export type NewRestaurant = Omit<Restaurant, "id" | "source" | "created_at" | "avg_rating" | "review_count" | "vip_votes" | "created_by" | Computed> & {
   created_by: string;
 };
 

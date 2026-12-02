@@ -15,11 +15,16 @@ const MOODS: { key: DinnerMood; label: string }[] = [
   { key: "vip", label: "👑 접대·VIP" },
 ];
 
+const driveMin = (r: Restaurant) => r.drive_min ?? Math.ceil(fromHq(r.lat, r.lng) * 3 + 5);
+
+/** 동료 평점(7점) 우선, 없으면 카카오 평점(5점) 참고, 둘 다 없으면 기본값 */
 function weightOf(r: Restaurant, meal: Meal) {
-  const score = r.review_count ? r.avg_rating / MAX_RATING : 0.55; // 리뷰 없는 곳도 기회를
+  const score = r.review_count ? r.avg_rating / MAX_RATING
+    : r.kakao_rating != null ? Math.max(0.3, (Number(r.kakao_rating) - 2.5) / 2.5)
+    : 0.55;
   const trust = r.review_count >= 3 ? 1.15 : 1;
-  const d = fromHq(r.lat, r.lng);
-  const near = meal === "lunch" ? 1 / (1 + d / 1.5) : 1 / (1 + d / 6);
+  const m = driveMin(r);
+  const near = meal === "lunch" ? 1 / (1 + Math.max(0, m - 8) / 6) : 1 / (1 + m / 30);
   return Math.max(0.02, score * score * trust * near);
 }
 
@@ -49,10 +54,9 @@ export default function Recommend({ items, onClose, onOpen }: { items: Restauran
   const candidates = useMemo(() => items.filter((r) => {
     if (!(r.meal_times ?? ["lunch", "dinner"]).includes(meal)) return false;
     if (cats.length && !cats.includes(r.category)) return false;
-    const d = fromHq(r.lat, r.lng);
     if (meal === "lunch") {
       if ((r.price_level ?? 2) > maxPrice) return false;
-      if (nearOnly && d > 3.5) return false;
+      if (nearOnly && driveMin(r) > 15) return false;
     } else {
       if (mood === "light" && (r.price_level ?? 2) > 3) return false;
       if (mood === "group" && !r.good_for_group) return false;
@@ -91,15 +95,15 @@ export default function Recommend({ items, onClose, onOpen }: { items: Restauran
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal recommend" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="메뉴 추천">
         <button className="modal-x" onClick={onClose} aria-label="닫기">✕</button>
-        <div className="rec-banner">
-          <span className="rec-banner-emoji">{meal === "lunch" ? "☀️" : "🌙"}</span>
+        <div className="modal-head sun">
+          <span className="modal-icon">{meal === "lunch" ? "☀️" : "🌙"}</span>
           <div>
             <h2>오늘 {meal === "lunch" ? "점심" : "저녁"} 뭐 먹지?</h2>
             <p>조건을 고르고 뽑기를 돌려보세요. 평점 높은 곳이 더 잘 나와요!</p>
           </div>
         </div>
 
-        <div className="seg">
+        <div className="seg2">
           <button className={meal === "lunch" ? "on" : ""} onClick={() => setMeal("lunch")}>☀️ 점심 추천</button>
           <button className={meal === "dinner" ? "on" : ""} onClick={() => setMeal("dinner")}>🌙 저녁 추천</button>
         </div>
@@ -112,7 +116,7 @@ export default function Recommend({ items, onClose, onOpen }: { items: Restauran
                 <button key={lv} className={maxPrice === lv ? "on" : ""} onClick={() => setMaxPrice(lv as number)}>{label}</button>
               ))}
             </div>
-            <label className="check"><input type="checkbox" checked={nearOnly} onChange={(e) => setNearOnly(e.target.checked)} /> HQ에서 3.5km 이내만 (점심시간 이동 고려)</label>
+            <label className="check"><input type="checkbox" checked={nearOnly} onChange={(e) => setNearOnly(e.target.checked)} /> 점심시간 차로 15분 이내만</label>
           </div>
         ) : (
           <div className="rec-opts">
@@ -135,7 +139,7 @@ export default function Recommend({ items, onClose, onOpen }: { items: Restauran
               <div className="slot-emoji">{meta.emoji}</div>
               <div className="slot-name">{shown.name}</div>
               <div className="slot-sub">
-                {shown.category}{shown.subcategory ? ` · ${shown.subcategory}` : ""} · {priceOf(shown.price_level)?.label ?? "-"} · {formatKm(fromHq(shown.lat, shown.lng))}
+                {shown.category}{shown.subcategory ? ` · ${shown.subcategory}` : ""} · {priceOf(shown.price_level)?.label ?? "-"} · 🚗 {shown.drive_min != null ? `${shown.drive_min}분` : formatKm(fromHq(shown.lat, shown.lng))}
               </div>
               {result && <div className="slot-score"><Score r={result} /></div>}
             </>
@@ -145,10 +149,10 @@ export default function Recommend({ items, onClose, onOpen }: { items: Restauran
         </div>
 
         <div className="rec-actions">
-          <button className="btn-candy big" disabled={!candidates.length || rolling} onClick={roll}>
+          <button className="btn accent lg" disabled={!candidates.length || rolling} onClick={roll}>
             {rolling ? "두구두구…" : result ? "🎲 다시 뽑기" : "🎰 뽑기 시작!"}
           </button>
-          {result && <button className="btn-soft big" onClick={() => onOpen(result)}>여기로 갈래요 →</button>}
+          {result && <button className="btn lg" onClick={() => onOpen(result)}>여기로 갈래요 →</button>}
         </div>
 
         {others.length > 0 && (
@@ -158,7 +162,7 @@ export default function Recommend({ items, onClose, onOpen }: { items: Restauran
               <button key={r.id} className="rec-other" onClick={() => onOpen(r)}>
                 <span>{catMeta(r.category).emoji}</span>
                 <b>{r.name}</b>
-                <span className="muted small">{priceOf(r.price_level)?.label} · {formatKm(fromHq(r.lat, r.lng))}</span>
+                <span className="muted small">{priceOf(r.price_level)?.label} · 🚗 {r.drive_min != null ? `${r.drive_min}분` : formatKm(fromHq(r.lat, r.lng))}</span>
                 <Score r={r} />
               </button>
             ))}
