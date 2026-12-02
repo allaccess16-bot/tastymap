@@ -23,7 +23,7 @@
 2. **SQL Editor**에서 순서대로 실행
    1. `supabase/schema.sql` — 테이블, RLS, 집계 뷰, 리뷰 작성/삭제 함수
    2. `supabase/seed.sql` — 초기 맛집 22곳
-   3. `supabase/migrations/002_drive_kakao_admin.sql` — 이동시간·카카오 평점 컬럼, 관리자 함수 (파일 상단 주석대로 관리자 비밀번호 설정)
+   3. `supabase/migrations/002_drive_kakao_admin.sql`, `003_photos.sql` — 이동시간·카카오 평점 컬럼, 관리자 함수 (파일 상단 주석대로 관리자 비밀번호 설정)
 3. **Project Settings → API**에서 `Project URL`, `anon public` 키 복사
 
 ## 2. 로컬 실행
@@ -49,6 +49,13 @@ git push -u origin main
 맛집 추가 시 상호명으로 검색해 **정확한 좌표**를 넣으려면 [Kakao Developers](https://developers.kakao.com)에서 앱 생성 →
 JavaScript 키 발급 → 플랫폼 > Web에 Vercel 도메인(및 `http://localhost:3000`) 등록 → `NEXT_PUBLIC_KAKAO_JS_KEY` 설정.
 카카오 검색으로 지정한 위치는 `location_verified = true`로 저장됩니다.
+
+## 대표 음식사진
+
+- 사진이 없는 가게 상세에 **📷 대표 음식사진 올리기** — 다녀온 누구나 한 장 등록(비어 있을 때만). 이미 있으면 관리자만 교체·삭제
+- 브라우저에서 1400px JPEG + 240px 정사각 썸네일로 줄여 Supabase Storage `photos/uploads/` 에 저장 → 목록·지도 핀·상세·공유 미리보기에 표시
+- 카카오맵·네이버·블로그 사진은 저작권 문제로 자동 수집하지 않습니다
+- 부적절한 사진은 관리자 → 가게 정보 수정 → **사진 내리기** (파일 자체 삭제는 Supabase 대시보드 Storage에서)
 
 ## 공유 · 확산
 

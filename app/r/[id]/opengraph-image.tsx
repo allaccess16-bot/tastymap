@@ -26,7 +26,9 @@ export default async function Image({ params }: { params: { id: string } }) {
     (
       <Frame footer={footer}>
         <div style={{ display: "flex", alignItems: "center", gap: 36 }}>
-          <div style={{ display: "flex", width: 168, height: 168, borderRadius: 44, background: `${meta.color}2a`, alignItems: "center", justifyContent: "center", fontSize: 104 }}>{meta.emoji}</div>
+          {r?.photo_url
+            ? <img src={r.photo_url} width={200} height={200} style={{ width: 200, height: 200, borderRadius: 44, objectFit: "cover" }} />
+            : <div style={{ display: "flex", width: 168, height: 168, borderRadius: 44, background: `${meta.color}2a`, alignItems: "center", justifyContent: "center", fontSize: 104 }}>{meta.emoji}</div>}
           <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
             <div style={{ display: "flex", fontSize: name.length > 12 ? 64 : 80, letterSpacing: -2, lineHeight: 1.1 }}>{name}</div>
             {sub && <div style={{ display: "flex", fontSize: 32, color: C.muted, marginTop: 10 }}>{sub}</div>}

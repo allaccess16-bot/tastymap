@@ -2,6 +2,7 @@
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import seed from "@/data/seed.json";
 import type { NewRestaurant, NewReview, Restaurant, Review } from "./types";
+import { preparePhoto } from "./photo";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -39,6 +40,7 @@ function demoRestaurants(): Restaurant[] {
     location_verified: false, source: null,
     drive_min: null, drive_km: null, drive_source: null, drive_updated_at: null,
     kakao_rating: null, kakao_review_count: null, kakao_place_url: null, kakao_checked_at: null,
+    photo_url: null, photo_thumb_url: null, photo_by: null,
     ...r,
     id: key, created_by: "seed", created_at: "2026-12-01T00:00:00Z",
   }));
@@ -159,4 +161,28 @@ export async function adminRecomputeDrive(onlyMissing: boolean) {
   const j = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(j.error ?? `실패 (${res.status})`);
   return j as { updated: number; source: "kakao" | "estimate"; failed: string[] };
+}
+
+/* ================= 사진 ================= */
+
+/** 사진을 줄여서 photos/uploads/ 에 올리고 공개 URL 반환 */
+export async function uploadPhoto(file: File): Promise<{ url: string; thumb: string }> {
+  if (!sb) throw new Error("데모 모드에서는 사진을 올릴 수 없습니다");
+  const { full, thumb } = await preparePhoto(file);
+  const id = crypto.randomUUID();
+  const put = async (path: string, blob: Blob) => {
+    const { error } = await sb!.storage.from("photos").upload(path, blob, { contentType: "image/jpeg", upsert: false, cacheControl: "31536000" });
+    if (error) throw new Error(`업로드 실패: ${error.message}`);
+    return sb!.storage.from("photos").getPublicUrl(path).data.publicUrl;
+  };
+  const [url, t] = await Promise.all([put(`uploads/${id}.jpg`, full), put(`uploads/${id}_t.jpg`, thumb)]);
+  return { url, thumb: t };
+}
+
+/** 대표사진이 비어 있을 때만 등록 (이미 있으면 false) */
+export async function setPhotoIfEmpty(id: string, url: string, thumb: string, by: string) {
+  if (!sb) throw new Error("데모 모드");
+  const { data, error } = await sb.rpc("set_photo_if_empty", { p_id: id, p_url: url, p_thumb: thumb, p_by: by });
+  if (error) throw new Error(error.message);
+  return !!data;
 }

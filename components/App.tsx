@@ -1,6 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getAdminPass, isDemo, listRestaurants } from "@/lib/data";
 import { AREAS, CATEGORIES, MAKER, PRICES, catMeta, priceOf, type AreaKey } from "@/lib/config";
 import { formatKm, fromHq } from "@/lib/geo";
@@ -49,6 +49,45 @@ export default function App() {
   const [showAdmin, setShowAdmin] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [share, setShare] = useState<ShareTarget | null>(null);
+  /* 모바일 바텀시트: peek(지도 크게) · half · full(목록 크게) */
+  const [snap, setSnap] = useState<"peek" | "half" | "full">("half");
+  const panelRef = useRef<HTMLElement>(null);
+  const drag = useRef<{ y: number; top: number; moved: boolean } | null>(null);
+  const isMobile = () => typeof window !== "undefined" && window.innerWidth <= 820;
+
+  const snapTops = () => {
+    const h = window.innerHeight;
+    return { full: 64, half: Math.round(h * 0.46), peek: h - 150 };
+  };
+  const onGripDown = (e: React.PointerEvent) => {
+    if (!isMobile() || !panelRef.current) return;
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    drag.current = { y: e.clientY, top: panelRef.current.getBoundingClientRect().top, moved: false };
+    panelRef.current.classList.add("dragging");
+  };
+  const onGripMove = (e: React.PointerEvent) => {
+    const d = drag.current; const el = panelRef.current;
+    if (!d || !el) return;
+    const dy = e.clientY - d.y;
+    if (Math.abs(dy) > 4) d.moved = true;
+    const t = snapTops();
+    el.style.top = `${Math.min(t.peek, Math.max(t.full, d.top + dy))}px`;
+  };
+  const onGripUp = (e: React.PointerEvent) => {
+    const d = drag.current; const el = panelRef.current;
+    drag.current = null;
+    if (!d || !el) return;
+    el.classList.remove("dragging");
+    el.style.top = "";
+    const t = snapTops();
+    if (!d.moved) { setSnap((s) => (s === "full" ? "half" : s === "half" ? "full" : "half")); return; }
+    const top = d.top + (e.clientY - d.y);
+    const order = (["full", "half", "peek"] as const);
+    setSnap(order.reduce((best, k) => (Math.abs(t[k] - top) < Math.abs(t[best] - top) ? k : best), "half" as (typeof order)[number]));
+  };
+  const onPanelScroll = (e: React.UIEvent<HTMLElement>) => {
+    if (isMobile() && snap !== "full" && view === "list" && e.currentTarget.scrollTop > 30) setSnap("full");
+  };
   const [installPrompt, setInstallPrompt] = useState<any>(null);
 
   useEffect(() => {
@@ -101,6 +140,7 @@ export default function App() {
     setSelectedId(r.id);
     setView("detail");
     setShowRec(false);
+    if (isMobile()) setSnap("half");
     history.replaceState(null, "", `?r=${encodeURIComponent(r.id)}`);
     document.querySelector(".panel")?.scrollTo({ top: 0 });
   };
@@ -119,7 +159,7 @@ export default function App() {
   const totalReviews = items.reduce((s, r) => s + r.review_count, 0);
 
   return (
-    <div className="app">
+    <div className={`app sheet-${snap}`}>
       <div className="watermark" aria-label={MAKER}>{MAKER}</div>
       <div className="top-actions">
         {isDemo && <span className="demo" title="Supabase 환경변수를 설정하면 데이터가 공유됩니다">데모</span>}
@@ -134,7 +174,9 @@ export default function App() {
       </div>
 
       <main className="body">
-        <aside className={`panel${view === "list" ? "" : " sub"}`}>
+        <aside ref={panelRef} className={`panel${view === "list" ? "" : " sub"}`} onScroll={onPanelScroll}>
+          <div className="sheet-grip" onPointerDown={onGripDown} onPointerMove={onGripMove} onPointerUp={onGripUp} onPointerCancel={onGripUp}
+            role="button" aria-label={snap === "full" ? "목록 줄이기" : "목록 크게 보기"}><span /></div>
           <header className="brand">
             <img className="brand-logo" src="/hana-logo.svg" alt="하나금융그룹" />
             <h1>청라 맛집 <span>가이드맵</span></h1>
@@ -216,7 +258,7 @@ export default function App() {
                   return (
                     <li key={r.id}>
                       <button className="card" onClick={() => select(r)} style={{ ["--c" as any]: m.color }}>
-                        <span className="avatar">{m.emoji}<i>{numbers[r.id]}</i></span>
+                        <span className={`avatar${r.photo_thumb_url ? " has-photo" : ""}`}>{r.photo_thumb_url ? <img src={r.photo_thumb_url} alt="" loading="lazy" /> : m.emoji}<i>{numbers[r.id]}</i></span>
                         <span className="card-body">
                           <span className="li-top">
                             <strong>{r.name}</strong>
@@ -265,6 +307,7 @@ export default function App() {
           />
           {view === "add" && <div className="map-banner">지도를 눌러 위치를 지정하세요</div>}
         </section>
+        {snap === "full" && <button className="map-fab" onClick={() => { setSnap("half"); panelRef.current?.scrollTo({ top: 0 }); }}>🗺️ 지도 보기</button>}
       </main>
 
       {showRec && <Recommend items={items} onClose={() => setShowRec(false)} onOpen={select}

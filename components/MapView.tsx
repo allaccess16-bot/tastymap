@@ -44,7 +44,7 @@ function pinIcon(r: Restaurant, no: number | undefined, active: boolean) {
   return L.divIcon({
     className: "",
     html: `<div class="pin${active ? " active" : ""}${r.location_verified ? "" : " approx"}" style="--c:${m.color}">
-      <div class="pin-bubble"><span class="pin-emoji">${m.emoji}</span>${no != null ? `<i class="pin-no">${no}</i>` : ""}${r.good_for_vip ? '<i class="pin-vip">👑</i>' : ""}</div>
+      <div class="pin-bubble${r.photo_thumb_url ? " photo" : ""}">${r.photo_thumb_url ? `<img src="${r.photo_thumb_url}" alt="" />` : `<span class="pin-emoji">${m.emoji}</span>`}${no != null ? `<i class="pin-no">${no}</i>` : ""}${r.good_for_vip ? '<i class="pin-vip">👑</i>' : ""}</div>
       ${rating}
     </div>`,
     iconSize: [44, 52],
@@ -58,7 +58,9 @@ function Init() {
     const el = map.getContainer();
     const upd = () => { const z = map.getZoom(); el.classList.toggle("z-far", z <= 13); el.classList.toggle("z-mid", z === 14); };
     upd(); map.on("zoomend", upd);
-    return () => { map.off("zoomend", upd); };
+    const ro = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    ro.observe(el);
+    return () => { map.off("zoomend", upd); ro.disconnect(); };
   }, [map]);
   useEffect(() => {
     const z = window.innerWidth <= DESKTOP ? 13 : 14;

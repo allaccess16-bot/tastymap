@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { adminDeleteRestaurant, adminUpdateRestaurant } from "@/lib/data";
+import { adminDeleteRestaurant, adminUpdateRestaurant, uploadPhoto } from "@/lib/data";
 import { AREAS, CATEGORIES, PRICES, catMeta, type AreaKey } from "@/lib/config";
 import type { Restaurant } from "@/lib/types";
 
@@ -21,6 +21,16 @@ export default function EditPlace({ r, onCancel, onSaved, onDeleted }: {
   });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [photo, setPhoto] = useState<{ url: string | null; thumb: string | null }>({ url: r.photo_url, thumb: r.photo_thumb_url });
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const photoChanged = photo.url !== r.photo_url;
+
+  const pickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]; e.target.value = "";
+    if (!file) return;
+    setPhotoBusy(true); setErr("");
+    try { const u = await uploadPhoto(file); setPhoto({ url: u.url, thumb: u.thumb }); } catch (e: any) { setErr(e.message); } finally { setPhotoBusy(false); }
+  };
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setF((x) => ({ ...x, [k]: e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value }));
 
@@ -44,6 +54,7 @@ export default function EditPlace({ r, onCancel, onSaved, onDeleted }: {
       kakao_place_url: f.kakao_place_url.trim(),
     };
     if (kakaoChanged) patch.kakao_checked_at = kr == null ? null : today();
+    if (photoChanged) { patch.photo_url = photo.url ?? ""; patch.photo_thumb_url = photo.thumb ?? ""; patch.photo_by = photo.url ? "관리자" : ""; }
     if (Number(f.lat) !== r.lat || Number(f.lng) !== r.lng) { patch.drive_min = null; patch.drive_km = null; patch.drive_source = null; }
     setBusy(true);
     try { await adminUpdateRestaurant(r.id, patch); onSaved(); } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
@@ -76,6 +87,22 @@ export default function EditPlace({ r, onCancel, onSaved, onDeleted }: {
         <label><input type="checkbox" checked={f.good_for_group} onChange={set("good_for_group")} /> 단체</label>
         <label><input type="checkbox" checked={f.good_for_vip} onChange={set("good_for_vip")} /> 접대·VIP</label>
       </div>
+
+      <fieldset className="box">
+        <legend>📷 대표사진</legend>
+        <div className="photo-edit">
+          {photo.url ? <img src={photo.thumb ?? photo.url} alt="" /> : <span className="photo-empty">사진 없음</span>}
+          <div className="photo-edit-actions">
+            <label className="btn sm">
+              <input type="file" accept="image/*" hidden onChange={pickPhoto} disabled={photoBusy} />
+              {photoBusy ? "올리는 중…" : photo.url ? "사진 교체" : "사진 올리기"}
+            </label>
+            {photo.url && <button type="button" className="btn sm danger" onClick={() => setPhoto({ url: null, thumb: null })}>사진 내리기</button>}
+          </div>
+        </div>
+        {photoChanged && <p className="hint">저장을 눌러야 반영돼요.</p>}
+        {r.photo_by && !photoChanged && <p className="hint">올린 사람: {r.photo_by}</p>}
+      </fieldset>
 
       <fieldset className="box">
         <legend>⭐ 카카오맵 평점 (참고용, 5점 만점)</legend>

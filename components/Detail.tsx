@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { addReview, adminDeleteReview, adminUpdateReview, deleteReview, listReviews } from "@/lib/data";
+import { addReview, adminDeleteReview, adminUpdateReview, deleteReview, isDemo, listReviews, setPhotoIfEmpty, uploadPhoto } from "@/lib/data";
 import { AREAS, MAX_RATING, PURPOSES, catMeta, priceOf } from "@/lib/config";
 import { formatKm, fromHq } from "@/lib/geo";
 import { splitAddress } from "@/lib/addr";
@@ -89,6 +89,21 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onSh
   const [copied, setCopied] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const drive = useDrive(r);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoMsg, setPhotoMsg] = useState("");
+
+  const onPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setPhotoBusy(true); setPhotoMsg("");
+    try {
+      const { url, thumb } = await uploadPhoto(file);
+      const ok = await setPhotoIfEmpty(r.id, url, thumb, nickname.trim() || "익명");
+      setPhotoMsg(ok ? "대표사진이 등록됐어요. 고마워요!" : "그새 다른 분이 사진을 올렸어요.");
+      onChanged();
+    } catch (err: any) { setPhotoMsg(err.message); } finally { setPhotoBusy(false); }
+  };
 
   const load = () => {
     setLoading(true);
@@ -164,8 +179,14 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onSh
         </span>
       </div>
 
+      {r.photo_url && (
+        <figure className="hero-photo">
+          <img src={r.photo_url} alt={`${r.name} 대표사진`} loading="lazy" />
+          {r.photo_by && <figcaption>📷 {r.photo_by}</figcaption>}
+        </figure>
+      )}
       <header className="hero" style={{ ["--c" as any]: meta.color }}>
-        <span className="hero-icon">{meta.emoji}</span>
+        <span className="hero-icon">{r.photo_thumb_url ? <img src={r.photo_thumb_url} alt="" /> : meta.emoji}</span>
         <div className="hero-body">
           <div className="hero-kicker">
             {no != null && <span className="no">No.{no}</span>}
@@ -179,6 +200,14 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onSh
           </div>
         </div>
       </header>
+      {!r.photo_url && !isDemo && (
+        <label className={`photo-cta${photoBusy ? " busy" : ""}`}>
+          <input type="file" accept="image/*" onChange={onPhoto} disabled={photoBusy} hidden />
+          <span className="photo-cta-icon">📷</span>
+          <span><b>{photoBusy ? "사진 올리는 중…" : "대표 음식사진 올리기"}</b><small>다녀온 분이 찍은 사진 한 장이면 충분해요</small></span>
+        </label>
+      )}
+      {photoMsg && <p className="hint">{photoMsg}</p>}
 
       <div className="stats">
         <div className="stat">
