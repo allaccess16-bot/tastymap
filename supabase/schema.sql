@@ -3,7 +3,7 @@ create extension if not exists pgcrypto with schema extensions;
 
 -- HQ 기준 거리(km). HQ 좌표를 바꾸면 이 함수도 같이 수정하세요.
 create or replace function public.km_from_hq(lat double precision, lng double precision)
-returns double precision language sql immutable as $$
+returns double precision language sql immutable set search_path = '' as $$
   select 2 * 6371 * asin(sqrt(
     power(sin(radians(lat - 37.5547) / 2), 2) +
     cos(radians(37.5547)) * cos(radians(lat)) * power(sin(radians(lng - 126.6268) / 2), 2)
@@ -82,6 +82,7 @@ select r.*,
 from public.restaurants r
 left join public.reviews v on v.restaurant_id = r.id
 group by r.id;
+revoke all on public.restaurant_stats from anon, authenticated;
 grant select on public.restaurant_stats to anon, authenticated;
 
 -- 리뷰 작성 (삭제용 비밀번호 4자 이상)
