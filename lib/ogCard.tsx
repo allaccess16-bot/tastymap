@@ -1,13 +1,8 @@
-import fs from "node:fs";
-import path from "node:path";
+import { HANA_LOGO_DATA_URI } from "./hanaLogoData";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 
-let logo: string | null = null;
-export function hanaLogo() {
-  if (!logo) logo = `data:image/svg+xml;base64,${fs.readFileSync(path.join(process.cwd(), "public/hana-logo.svg")).toString("base64")}`;
-  return logo;
-}
+export const hanaLogo = () => HANA_LOGO_DATA_URI;
 
 const C = { ink: "#26211d", muted: "#8a8079", brand: "#009178", paper: "#f7f4ef", accent: "#f2643f", sun: "#ffcb52" };
 
