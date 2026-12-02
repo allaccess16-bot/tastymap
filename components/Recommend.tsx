@@ -37,7 +37,7 @@ function pickWeighted(list: Restaurant[], meal: Meal, exclude?: string) {
   return src[src.length - 1];
 }
 
-export default function Recommend({ items, onClose, onOpen }: { items: Restaurant[]; onClose: () => void; onOpen: (r: Restaurant) => void }) {
+export default function Recommend({ items, onClose, onOpen, onShare }: { items: Restaurant[]; onClose: () => void; onOpen: (r: Restaurant) => void; onShare: (r: Restaurant, intro: string) => void }) {
   const [meal, setMeal] = useState<Meal>(() => (new Date().getHours() < 15 ? "lunch" : "dinner"));
   const [maxPrice, setMaxPrice] = useState(2);
   const [nearOnly, setNearOnly] = useState(true);
@@ -153,6 +153,7 @@ export default function Recommend({ items, onClose, onOpen }: { items: Restauran
             {rolling ? "두구두구…" : result ? "🎲 다시 뽑기" : "🎰 뽑기 시작!"}
           </button>
           {result && <button className="btn lg" onClick={() => onOpen(result)}>여기로 갈래요 →</button>}
+          {result && <button className="btn lg" onClick={() => onShare(result, meal === "lunch" ? "🍚 오늘 점심 여기 어때요? (뽑기 당첨!)" : "🌙 오늘 저녁 여기 어때요? (뽑기 당첨!)")}>📤 같이 갈 사람?</button>}
         </div>
 
         {others.length > 0 && (

@@ -10,6 +10,8 @@ import AddPlace, { type Picked } from "./AddPlace";
 import EditPlace from "./EditPlace";
 import Recommend from "./Recommend";
 import AdminModal from "./Admin";
+import ShareModal from "./ShareModal";
+import type { ShareTarget } from "@/lib/share";
 import { Score } from "./Stars";
 
 const MapView = dynamic(() => import("./MapView"), { ssr: false, loading: () => <div className="map map-loading">지도를 불러오는 중…</div> });
@@ -46,6 +48,14 @@ export default function App() {
   const [showRec, setShowRec] = useState(false);
   const [showAdmin, setShowAdmin] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [share, setShare] = useState<ShareTarget | null>(null);
+  const [installPrompt, setInstallPrompt] = useState<any>(null);
+
+  useEffect(() => {
+    const h = (e: Event) => { e.preventDefault(); setInstallPrompt(e); };
+    window.addEventListener("beforeinstallprompt", h);
+    return () => window.removeEventListener("beforeinstallprompt", h);
+  }, []);
 
   const reload = useCallback(() => listRestaurants().then(setItems).catch((e) => setError(e.message)), []);
 
@@ -114,6 +124,7 @@ export default function App() {
       <div className="top-actions">
         {isDemo && <span className="demo" title="Supabase 환경변수를 설정하면 데이터가 공유됩니다">데모</span>}
         {isAdmin && <button className="admin-chip" onClick={() => setShowAdmin(true)}>🔐 관리자</button>}
+        <button className="btn icon-btn" onClick={() => setShare({ kind: "app" })} aria-label="친구에게 공유" title="친구에게 공유">📤</button>
         <button className="btn sun" onClick={() => setShowRec(true)}>🎰 <span className="hide-xs">오늘 </span>뭐 먹지?</button>
         <button className="btn accent" onClick={() => { setView("add"); setSelectedId(null); setPicked(null); }}>＋ <span className="hide-xs">맛집 </span>추가</button>
       </div>
@@ -132,7 +143,8 @@ export default function App() {
           {error && <p className="err pad">데이터를 불러오지 못했습니다: {error}</p>}
 
           {view === "detail" && selected ? (
-            <Detail r={selected} no={numbers[selected.id]} isAdmin={isAdmin} onBack={back} onChanged={reload} onEdit={() => setView("edit")} />
+            <Detail r={selected} no={numbers[selected.id]} isAdmin={isAdmin} onBack={back} onChanged={reload} onEdit={() => setView("edit")}
+              onShare={() => setShare({ kind: "place", r: selected })} />
           ) : view === "edit" && selected && isAdmin ? (
             <EditPlace r={selected} onCancel={() => setView("detail")}
               onSaved={async () => { await reload(); setView("detail"); }}
@@ -226,11 +238,18 @@ export default function App() {
                 })}
                 {filtered.length === 0 && <li className="empty">조건에 맞는 맛집이 없어요. 직접 추가해 주세요!</li>}
               </ul>
+              <button className="share-cta" onClick={() => setShare({ kind: "app" })}>
+                <span>📣</span>
+                <span><b>동료에게 알려주세요</b><small>링크·QR로 공유하면 리뷰가 빨리 쌓여요</small></span>
+              </button>
             </>
           )}
           <footer className="panel-foot">
             <span>{MAKER}</span>
-            <button className="link" onClick={() => setShowAdmin(true)}>{isAdmin ? "관리자 메뉴" : "관리자"}</button>
+            <span className="foot-links">
+              <a className="link" href="/poster" target="_blank" rel="noreferrer">QR 포스터</a>
+              <button className="link" onClick={() => setShowAdmin(true)}>{isAdmin ? "관리자 메뉴" : "관리자"}</button>
+            </span>
           </footer>
         </aside>
         <section className={`map-wrap ${guide ? "guide" : "plain"}${view === "add" ? " picking" : ""}`}>
@@ -248,7 +267,9 @@ export default function App() {
         </section>
       </main>
 
-      {showRec && <Recommend items={items} onClose={() => setShowRec(false)} onOpen={select} />}
+      {showRec && <Recommend items={items} onClose={() => setShowRec(false)} onOpen={select}
+        onShare={(r, intro) => { setShowRec(false); setShare({ kind: "place", r, intro }); }} />}
+      {share && <ShareModal target={share} installPrompt={installPrompt} onClose={() => setShare(null)} />}
       {showAdmin && <AdminModal isAdmin={isAdmin} onClose={() => setShowAdmin(false)} onChange={setIsAdmin} onReload={reload} />}
     </div>
   );

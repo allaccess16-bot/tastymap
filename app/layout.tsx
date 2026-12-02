@@ -1,12 +1,19 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { siteUrl } from "@/lib/site";
+
+const description = "하나금융그룹 청라 HQ 반경 10km 맛집 지도 — 동료 별점·리뷰, 점심 추천 뽑기, 점심 차량 시간, 내비용 주소까지";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: "청라 맛집 가이드맵",
-  description: "하나금융그룹 청라 HQ 반경 10km 맛집 지도 — 별점과 댓글로 함께 만드는 점심·회식·접대 식당 가이드",
-  openGraph: { title: "청라 맛집 가이드맵", description: "HQ 반경 10km 점심·회식·접대 맛집, 동료 평점 공유" },
+  description,
+  applicationName: "청라 맛집",
+  appleWebApp: { capable: true, title: "청라 맛집", statusBarStyle: "default" },
+  openGraph: { title: "청라 맛집 가이드맵", description, type: "website", locale: "ko_KR", siteName: "청라 맛집 가이드맵" },
+  twitter: { card: "summary_large_image", title: "청라 맛집 가이드맵", description },
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#009178" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#009178" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

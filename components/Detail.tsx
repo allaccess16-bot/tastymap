@@ -74,8 +74,8 @@ function ReviewEditor({ v, onDone }: { v: Review; onDone: (changed: boolean) => 
   );
 }
 
-export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit }: {
-  r: Restaurant; no?: number; isAdmin: boolean; onBack: () => void; onChanged: () => void; onEdit: () => void;
+export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onShare }: {
+  r: Restaurant; no?: number; isAdmin: boolean; onBack: () => void; onChanged: () => void; onEdit: () => void; onShare: () => void;
 }) {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
@@ -142,13 +142,7 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit }: {
     }
   };
 
-  const share = async () => {
-    const url = `${location.origin}${location.pathname}?r=${encodeURIComponent(r.id)}`;
-    try {
-      if (navigator.share) await navigator.share({ title: `${r.name} - 청라 맛집 가이드맵`, url });
-      else if (await copyText(url)) flash("share");
-    } catch {}
-  };
+
 
   const meta = catMeta(r.category);
   const price = priceOf(r.price_level);
@@ -164,7 +158,10 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit }: {
     <div className="detail">
       <div className="detail-top">
         <button className="back" onClick={onBack}>← 목록</button>
-        {isAdmin && <button className="btn sm admin-btn" onClick={onEdit}>✏️ 가게 정보 수정</button>}
+        <span className="detail-top-actions">
+          {isAdmin && <button className="btn sm admin-btn" onClick={onEdit}>✏️ 수정</button>}
+          <button className="btn sm" onClick={onShare}>📤 공유</button>
+        </span>
       </div>
 
       <header className="hero" style={{ ["--c" as any]: meta.color }}>
@@ -254,7 +251,7 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit }: {
       <div className="links">
         <a className="btn" href={r.kakao_place_url ?? `https://map.kakao.com/?q=${q}`} target="_blank" rel="noreferrer">카카오맵</a>
         <a className="btn" href={`https://map.naver.com/p/search/${q}`} target="_blank" rel="noreferrer">네이버지도</a>
-        <button className="btn" onClick={share}>{copied === "share" ? "✓ 링크 복사" : "공유"}</button>
+        <button className="btn primary" onClick={onShare}>📤 친구에게 공유</button>
       </div>
 
       <section className="reviews">
