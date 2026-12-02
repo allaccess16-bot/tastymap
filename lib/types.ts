@@ -2,12 +2,20 @@ export type Restaurant = {
   id: string;
   name: string;
   category: string;
+  subcategory: string | null;
   area: string;
   address: string | null;
+  address_detail: string | null;
+  jibun_address: string | null;
+  address_note: string | null;
   lat: number;
   lng: number;
   signature: string | null;
   price_level: number | null;
+  meal_times: string[];
+  hours: string | null;
+  phone: string | null;
+  parking: string | null;
   description: string | null;
   tags: string[];
   has_private_room: boolean;
@@ -32,9 +40,8 @@ export type Review = {
   created_at: string;
 };
 
-export type NewRestaurant = Pick<
-  Restaurant,
-  "name" | "category" | "area" | "address" | "lat" | "lng" | "signature" | "price_level" | "description" | "has_private_room" | "good_for_vip" | "good_for_group" | "location_verified"
-> & { tags: string[]; created_by: string };
+export type NewRestaurant = Omit<Restaurant, "id" | "source" | "created_at" | "avg_rating" | "review_count" | "vip_votes" | "created_by"> & {
+  created_by: string;
+};
 
 export type NewReview = Omit<Review, "id" | "created_at"> & { password: string };

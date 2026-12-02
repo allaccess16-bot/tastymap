@@ -13,13 +13,21 @@ $$;
 create table if not exists public.restaurants (
   id uuid primary key default gen_random_uuid(),
   name text not null check (char_length(name) between 1 and 60),
-  category text not null check (char_length(category) between 1 and 20),
+  category text not null check (category in ('한식','중식','일식','양식','아시안','퓨전','분식·간편식','카페·디저트','주점·바')),
+  subcategory text check (char_length(subcategory) <= 30),
   area text not null default 'etc',
-  address text check (char_length(address) <= 120),
+  address text check (char_length(address) <= 120),          -- 도로명 주소 (내비 입력용)
+  address_detail text check (char_length(address_detail) <= 80), -- 층/호수
+  jibun_address text check (char_length(jibun_address) <= 120),
+  address_note text check (char_length(address_note) <= 120),  -- 주소 미확인 시 안내
   lat double precision not null,
   lng double precision not null,
   signature text check (char_length(signature) <= 120),
-  price_level smallint check (price_level between 1 and 4),
+  price_level smallint check (price_level between 1 and 5),   -- 1인: ~1만/1~2만/2~4만/4~7만/7만~
+  meal_times text[] not null default '{lunch,dinner}' check (meal_times <@ array['lunch','dinner']::text[]),
+  hours text check (char_length(hours) <= 80),
+  phone text check (char_length(phone) <= 20),
+  parking text check (char_length(parking) <= 60),
   description text check (char_length(description) <= 500),
   tags text[] not null default '{}' check (cardinality(tags) <= 10),
   has_private_room boolean not null default false,
@@ -36,7 +44,7 @@ create table if not exists public.reviews (
   id uuid primary key default gen_random_uuid(),
   restaurant_id uuid not null references public.restaurants(id) on delete cascade,
   nickname text not null check (char_length(nickname) between 1 and 20),
-  rating smallint not null check (rating between 1 and 5),
+  rating smallint not null check (rating between 1 and 7),  -- 7점 만점
   comment text not null check (char_length(comment) between 1 and 500),
   visit_purpose text check (visit_purpose in ('점심','회식','접대/VIP','감사대응','가족/개인')),
   password_hash text,
@@ -49,7 +57,8 @@ revoke all on public.reviews from anon, authenticated;
 grant select (id, restaurant_id, nickname, rating, comment, visit_purpose, created_at) on public.reviews to anon, authenticated;
 revoke all on public.restaurants from anon, authenticated;
 grant select on public.restaurants to anon, authenticated;
-grant insert (name, category, area, address, lat, lng, signature, price_level, description, tags,
+grant insert (name, category, subcategory, area, address, address_detail, jibun_address, address_note, lat, lng,
+              signature, price_level, meal_times, hours, phone, parking, description, tags,
               has_private_room, good_for_vip, good_for_group, location_verified, created_by)
   on public.restaurants to anon, authenticated;
 

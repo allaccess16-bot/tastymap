@@ -3,9 +3,9 @@
 import fs from "node:fs";
 
 const AREAS = {
-  hq: [37.5552, 126.6254], costco: [37.5396, 126.6175], jsj: [37.557, 126.6047],
-  lake: [37.5322, 126.6385], canal: [37.5294, 126.6436], east: [37.5395, 126.6575],
-  geomam: [37.5692, 126.6736], ruwon: [37.526, 126.6752], etc: [37.5547, 126.6268],
+  hq: [37.5547, 126.6268], costco: [37.5396, 126.6175], jsj: [37.557, 126.6047],
+  lake: [37.5300, 126.6355], canal: [37.5312, 126.6490], east: [37.5372, 126.6575],
+  geomam: [37.5700, 126.6790], ruwon: [37.5275, 126.6720], etc: [37.5547, 126.6268],
 };
 const hash = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
@@ -27,16 +27,23 @@ fs.writeFileSync(seedPath, JSON.stringify(seed, null, 2) + "\n");
 
 const q = (v) => (v == null ? "null" : `'${String(v).replace(/'/g, "''")}'`);
 const arr = (a) => `array[${(a || []).map(q).join(",")}]::text[]`;
-const rows = seed.restaurants.map((r) =>
-  `  (${q(r.name)}, ${q(r.category)}, ${q(r.area)}, ${q(r.address)}, ${r.lat}, ${r.lng}, ${q(r.signature)}, ${r.price_level ?? "null"}, ${q(r.description)}, ${arr(r.tags)}, ${r.has_private_room}, ${r.good_for_vip}, ${r.good_for_group}, ${r.location_verified}, ${q(r.source)}, 'seed')`
-);
+const COLS = ["name","category","subcategory","area","address","address_detail","jibun_address","address_note","lat","lng",
+  "signature","price_level","meal_times","hours","phone","parking","description","tags",
+  "has_private_room","good_for_vip","good_for_group","location_verified","source"];
+const val = (r, c) => {
+  const v = r[c];
+  if (c === "tags" || c === "meal_times") return arr(v ?? (c === "meal_times" ? ["lunch", "dinner"] : []));
+  if (["has_private_room","good_for_vip","good_for_group","location_verified"].includes(c)) return String(!!v);
+  if (["lat","lng","price_level"].includes(c)) return v ?? "null";
+  return q(v);
+};
+const rows = seed.restaurants.map((r) => `  (${COLS.map((c) => val(r, c)).join(", ")}, 'seed')`);
 const sql = `-- 자동 생성: node scripts/gen-seed.mjs (data/seed.json 기준)
 -- schema.sql 실행 후 SQL Editor에서 실행하세요. 중복 실행 시 같은 이름은 건너뜁니다.
-insert into public.restaurants
-  (name, category, area, address, lat, lng, signature, price_level, description, tags, has_private_room, good_for_vip, good_for_group, location_verified, source, created_by)
+insert into public.restaurants (${COLS.join(", ")}, created_by)
 select * from (values
 ${rows.join(",\n")}
-) v(name, category, area, address, lat, lng, signature, price_level, description, tags, has_private_room, good_for_vip, good_for_group, location_verified, source, created_by)
+) v(${COLS.join(", ")}, created_by)
 where not exists (select 1 from public.restaurants r where r.name = v.name);
 `;
 fs.writeFileSync(new URL("../supabase/seed.sql", import.meta.url), sql);

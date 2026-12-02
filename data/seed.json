@@ -1,15 +1,26 @@
 {
-  "_note": "초기 시드 데이터. 좌표 중 location_verified=false 인 항목은 '권역 기준 대략 위치'이므로 카카오맵/네이버지도로 확인 후 Supabase에서 보정하세요. 영업시간·가격은 바뀔 수 있습니다.",
+  "_note": "초기 시드. 주소는 공개 맛집 플랫폼(다이닝코드, 테이블링, 식신, polle)과 블로그에서 수집. location_verified=true 는 OSM에서 건물 단위로 좌표가 확인된 곳, false 는 도로/권역 기준 대략 위치. 영업시간·전화는 바뀔 수 있음.",
   "restaurants": [
     {
       "key": "suran",
       "name": "수란 청라점",
       "category": "중식",
-      "area": "lake",
-      "address": "인천 서구 청라동 (CGV 청라 인근)",
-      "signature": "고추짜장면, 탕수육",
+      "subcategory": "짜장·짬뽕",
+      "area": "canal",
+      "address": "인천 서구 청라루비로42번길 5-18",
+      "address_detail": "1층",
+      "lat": 37.5283,
+      "lng": 126.6415,
+      "signature": "고추짜장면, 순두부짬뽕, 탕수육",
       "price_level": 2,
-      "description": "오픈 키친 중식당. 룸석이 있어 모임에 적합. 주차 공간이 좁고 대기가 있을 수 있음.",
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "hours": "11:00~22:00 (브레이크 15:30~17:00)",
+      "phone": "0507-1425-4455",
+      "parking": "주차 공간 협소",
+      "description": "오픈 키친 중식당. 룸석이 있어 모임에 적합. 대기가 있을 수 있음.",
       "has_private_room": true,
       "good_for_vip": true,
       "good_for_group": true,
@@ -17,19 +28,25 @@
         "룸",
         "오픈키친"
       ],
-      "source": "blog.idataground.com/?p=2570",
-      "lat": 37.53044,
-      "lng": 126.63664,
+      "source": "테이블링, 다이닝코드, idataground 블로그",
       "location_verified": false
     },
     {
       "key": "chamchirak",
       "name": "참치락",
       "category": "일식",
-      "area": "lake",
-      "address": "인천 서구 청라동 (CGV 청라 근처)",
+      "subcategory": "참치회",
+      "area": "canal",
+      "address": "인천 서구 청라루비로42번길 12",
+      "address_detail": "1층",
+      "lat": 37.5295,
+      "lng": 126.642,
       "signature": "참치 스페셜 세트, 참치회",
       "price_level": 3,
+      "meal_times": [
+        "dinner"
+      ],
+      "parking": "주차 불가 (인근 공영주차장 이용)",
       "description": "개별 룸 보유. 무한리필 코스 있음. 저녁 피크에는 예약 권장.",
       "has_private_room": true,
       "good_for_vip": true,
@@ -38,19 +55,25 @@
         "룸",
         "예약권장"
       ],
-      "source": "blog.idataground.com/?p=2570",
-      "lat": 37.53345,
-      "lng": 126.63927,
+      "source": "polle, 블로그",
       "location_verified": false
     },
     {
       "key": "haemiru",
       "name": "해미루",
       "category": "한식",
-      "area": "east",
-      "address": "인천 서구 청라동 (심곡천 근처)",
-      "signature": "불고기만두전골",
+      "subcategory": "전골",
+      "area": "canal",
+      "address": "인천 서구 청라에메랄드로41번길 11",
+      "lat": 37.52892,
+      "lng": 126.65521,
+      "signature": "불고기만두전골 (15,000원)",
       "price_level": 2,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "hours": "11:00~21:00 (브레이크 15:00~17:00, 월요일 휴무)",
       "description": "회식 장소로 자주 언급되는 전골집.",
       "has_private_room": false,
       "good_for_vip": false,
@@ -59,19 +82,23 @@
         "회식",
         "전골"
       ],
-      "source": "blog.idataground.com/?p=2570",
-      "lat": 37.5399,
-      "lng": 126.65845,
+      "source": "식신, idataground 블로그",
       "location_verified": false
     },
     {
       "key": "hogahwa",
       "name": "호가화",
       "category": "중식",
+      "subcategory": "짜장·점심특선",
       "area": "lake",
-      "address": "인천 서구 청라동 (청라호수공원 근처)",
+      "address": null,
+      "address_note": "청라호수공원 인근 (정확한 주소 미확인)",
       "signature": "간짜장, 점심 특선",
       "price_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
       "description": "넓은 테이블로 단체 모임에 적합. 회전이 빠른 편.",
       "has_private_room": false,
       "good_for_vip": false,
@@ -80,20 +107,33 @@
         "점심특선",
         "단체"
       ],
-      "source": "blog.idataground.com/?p=2570",
-      "lat": 37.5315,
-      "lng": 126.63698,
+      "source": "idataground 블로그",
+      "lat": 37.5293,
+      "lng": 126.63398,
       "location_verified": false
     },
     {
       "key": "gusuok",
       "name": "구수옥",
       "category": "한식",
-      "area": "lake",
-      "address": "인천 서구 청라동",
-      "signature": "설렁탕, 갈비탕",
+      "subcategory": "설렁탕·갈비탕",
+      "area": "canal",
+      "address": "인천 서구 중봉대로586번길 9-23",
+      "address_detail": "1층",
+      "jibun_address": "인천 서구 청라동 162-20",
+      "lat": 37.53268,
+      "lng": 126.65247,
+      "location_verified": true,
+      "signature": "설렁탕, 갈비탕, 도가니탕",
       "price_level": 1,
-      "description": "24시간 영업. 주차가 편리한 편.",
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "hours": "24시간 (변동 가능)",
+      "phone": "032-563-9441",
+      "parking": "주차 편리",
+      "description": "해장·든든한 한 끼.",
       "has_private_room": false,
       "good_for_vip": false,
       "good_for_group": true,
@@ -102,61 +142,80 @@
         "주차편리",
         "해장"
       ],
-      "source": "blog.idataground.com/?p=2570",
-      "lat": 37.53072,
-      "lng": 126.64037,
-      "location_verified": false
+      "source": "다이닝코드, idataground 블로그"
     },
     {
       "key": "junsikdang",
-      "name": "준식당",
-      "category": "한식",
-      "area": "lake",
-      "address": "인천 서구 청라동 (호수공원 인근)",
-      "signature": "한식 정식",
+      "name": "준식당 청라점",
+      "category": "중식",
+      "subcategory": "짬뽕",
+      "area": "east",
+      "address": "인천 서구 담지로86번길 5-15",
+      "jibun_address": "인천 서구 청라동 133-6",
+      "lat": 37.5376,
+      "lng": 126.6612,
+      "signature": "짬뽕, 크림짬뽕",
       "price_level": 2,
-      "description": "정갈한 한식 정식. 대기가 길 수 있음.",
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "phone": "032-564-2020",
+      "description": "청라고등학교 뒤편. 대기가 길 수 있음.",
       "has_private_room": false,
       "good_for_vip": false,
       "good_for_group": false,
       "tags": [
-        "정식"
+        "짬뽕"
       ],
-      "source": "blog.idataground.com/?p=2570",
-      "lat": 37.53006,
-      "lng": 126.63855,
+      "source": "테이블링, 다이닝코드, polle",
       "location_verified": false
     },
     {
       "key": "twofindpeter",
       "name": "투파인드피터 청라점",
       "category": "양식",
-      "area": "lake",
-      "address": "인천 서구 청라동",
-      "signature": "스테이크 정식, 런치 세트",
+      "subcategory": "이탈리안",
+      "area": "canal",
+      "address": "인천 서구 청라에메랄드로 84 딜라이트타워2",
+      "address_detail": "B106~109호 (출처별 지하1층/1층 표기 상이)",
+      "jibun_address": "인천 서구 청라동 167-17",
+      "lat": 37.53213,
+      "lng": 126.65683,
+      "location_verified": true,
+      "signature": "까르보나라, 파스타, 스테이크",
       "price_level": 2,
-      "description": "스테이크 전문. 공간이 작고 다소 시끄러운 편.",
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "description": "파스타·스테이크. 공간이 작고 다소 시끄러운 편. 런치 세트 있음.",
       "has_private_room": false,
       "good_for_vip": false,
       "good_for_group": false,
       "tags": [
-        "스테이크",
+        "파스타",
         "런치세트"
       ],
-      "source": "blog.idataground.com/?p=2570",
-      "lat": 37.53006,
-      "lng": 126.6373,
-      "location_verified": false
+      "source": "다이닝코드, polle, triple"
     },
     {
       "key": "hwarotga",
       "name": "화롯가",
-      "category": "고기/구이",
-      "area": "lake",
-      "address": "인천 서구 청라동 (청라호수공원)",
+      "category": "한식",
+      "subcategory": "소고기구이",
+      "area": "canal",
+      "address": "인천 서구 중봉대로 588",
+      "address_detail": "청라센트럴프라자 2층 (확인 필요)",
+      "lat": 37.5321,
+      "lng": 126.65031,
+      "location_verified": true,
       "signature": "등심, 살치살",
       "price_level": 4,
-      "description": "호수공원 쪽 소고기 구이 맛집. 가격대가 높고 주말 대기가 김.",
+      "meal_times": [
+        "dinner"
+      ],
+      "description": "소고기 구이 맛집. 가격대가 높고 주말 대기가 김.",
       "has_private_room": false,
       "good_for_vip": true,
       "good_for_group": false,
@@ -164,20 +223,24 @@
         "소고기",
         "가격대높음"
       ],
-      "source": "blog.idataground.com/?p=2570",
-      "lat": 37.53216,
-      "lng": 126.63699,
-      "location_verified": false
+      "source": "식신, idataground 블로그"
     },
     {
       "key": "usami",
       "name": "우사미",
       "category": "한식",
+      "subcategory": "한우불고기·보양탕",
       "area": "lake",
-      "address": "인천 서구 청라동 174-15",
+      "address": null,
+      "jibun_address": "인천 서구 청라동 174-15",
       "signature": "한우불고기, 보양탕",
       "price_level": 2,
-      "description": "24시간 영업. 메뉴가 단출하고 단체석은 다소 시끄러울 수 있음.",
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "hours": "24시간",
+      "description": "메뉴가 단출하고 단체석은 다소 시끄러울 수 있음.",
       "has_private_room": false,
       "good_for_vip": false,
       "good_for_group": true,
@@ -185,19 +248,26 @@
         "24시간",
         "한우"
       ],
-      "source": "blog.idataground.com/?p=2570",
-      "lat": 37.53278,
-      "lng": 126.63649,
+      "source": "idataground 블로그",
+      "lat": 37.53058,
+      "lng": 126.63349,
       "location_verified": false
     },
     {
       "key": "gopchangman",
       "name": "곱창을굽는남자 청라점",
-      "category": "고기/구이",
+      "category": "한식",
+      "subcategory": "곱창·막창",
       "area": "canal",
-      "address": "인천 서구 청라동 (커낼웨이)",
-      "signature": "곱창, 막창",
+      "address": "인천 서구 청라루비로42번길 6-25",
+      "address_detail": "1층",
+      "lat": 37.5286,
+      "lng": 126.64215,
+      "signature": "곱창, 막창, 대창",
       "price_level": 3,
+      "meal_times": [
+        "dinner"
+      ],
       "description": "불향 진한 곱창·막창. 가격이 살짝 있고 매운 소스가 강한 편.",
       "has_private_room": false,
       "good_for_vip": false,
@@ -206,40 +276,52 @@
         "회식",
         "곱창"
       ],
-      "source": "blog.idataground.com/?p=2570, siksinhot 매거진",
-      "lat": 37.53081,
-      "lng": 126.64398,
+      "source": "블로그, idataground 블로그",
       "location_verified": false
     },
     {
       "key": "sushikatsu",
       "name": "스시카츠",
       "category": "일식",
+      "subcategory": "스시·숙성회",
       "area": "canal",
-      "address": "인천 서구 청라커낼로233번길 15 1층",
+      "address": "인천 서구 청라커낼로233번길 15",
+      "address_detail": "1층",
+      "lat": 37.52935,
+      "lng": 126.64363,
       "signature": "숙성회, 스시",
       "price_level": 3,
-      "description": "숙성회와 스시 구성이 알찬 초밥집. 11:30~22:00 (브레이크 15:00~17:00).",
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "hours": "11:30~22:00 (브레이크 15:00~17:00)",
+      "description": "숙성회와 스시 구성이 알찬 초밥집.",
       "has_private_room": false,
       "good_for_vip": true,
       "good_for_group": false,
       "tags": [
-        "초밥",
-        "브레이크타임"
+        "초밥"
       ],
-      "source": "siksinhot 매거진 7213",
-      "lat": 37.52935,
-      "lng": 126.64363,
+      "source": "식신 매거진",
       "location_verified": false
     },
     {
       "key": "samdaeori",
       "name": "삼대오리 청라본점",
-      "category": "고기/구이",
-      "area": "canal",
-      "address": "인천 서구 청라동 (커낼웨이 인근)",
+      "category": "한식",
+      "subcategory": "오리고기",
+      "area": "east",
+      "address": "인천 서구 청라라임로 57 영화블렌하임",
+      "address_detail": "지하1층",
+      "lat": 37.53682,
+      "lng": 126.65328,
       "signature": "오리고기, 점심 특선",
       "price_level": 2,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
       "description": "넓은 홀로 회식·가족모임에 적합. 점심 특선 가성비가 좋다는 평.",
       "has_private_room": false,
       "good_for_vip": false,
@@ -249,20 +331,28 @@
         "점심특선",
         "단체"
       ],
-      "source": "siksinhot 매거진 7225",
-      "lat": 37.5293,
-      "lng": 126.64365,
+      "source": "polle, 식신 매거진",
       "location_verified": false
     },
     {
       "key": "badajeongseok",
       "name": "바다의정석 청라커낼에비뉴점",
-      "category": "해산물",
+      "category": "한식",
+      "subcategory": "칼국수·해산물",
       "area": "canal",
-      "address": "인천 서구 청라동 (커낼에비뉴)",
-      "signature": "황제칼국수 (점심특선 9,900원, 사리 무한)",
-      "price_level": 1,
-      "description": "11:00~22:00. 점심 가성비.",
+      "address": "인천 서구 청라에메랄드로 79 A동",
+      "address_detail": "46~48호",
+      "lat": 37.5325,
+      "lng": 126.6558,
+      "location_verified": true,
+      "signature": "황제칼국수 (점심특선 9,900원), 대하구이",
+      "price_level": 2,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "hours": "11:00~22:00",
+      "description": "점심 가성비 칼국수, 저녁엔 해산물 구이.",
       "has_private_room": false,
       "good_for_vip": false,
       "good_for_group": true,
@@ -271,19 +361,24 @@
         "가성비",
         "칼국수"
       ],
-      "source": "siksinhot 매거진 7225",
-      "lat": 37.52873,
-      "lng": 126.64201,
-      "location_verified": false
+      "source": "식신 매거진, 블로그"
     },
     {
       "key": "tuppulsawi",
       "name": "한우집투뿔사위 청라점",
-      "category": "고기/구이",
+      "category": "한식",
+      "subcategory": "한우구이",
       "area": "canal",
-      "address": "인천 서구 청라동",
+      "address": "인천 서구 청라에메랄드로 79 A동",
+      "address_detail": "26·27호",
+      "lat": 37.53226,
+      "lng": 126.65612,
+      "location_verified": true,
       "signature": "1++ 한우 (100g 단위)",
       "price_level": 3,
+      "meal_times": [
+        "dinner"
+      ],
       "description": "합리적인 1++ 한우, 기본 셋팅과 셀프바.",
       "has_private_room": false,
       "good_for_vip": true,
@@ -292,19 +387,26 @@
         "한우",
         "회식"
       ],
-      "source": "siksinhot 매거진",
-      "lat": 37.52938,
-      "lng": 126.64355,
-      "location_verified": false
+      "source": "다이닝코드, 블로그"
     },
     {
       "key": "perlei",
       "name": "비스트로 페르레이",
       "category": "양식",
+      "subcategory": "이탈리안·비스트로",
       "area": "lake",
-      "address": "인천 서구 크리스탈로 100 3층",
-      "signature": "비스트로 코스·파스타",
+      "address": "인천 서구 크리스탈로 100 청라호수공원프라자",
+      "address_detail": "3층",
+      "jibun_address": "인천 서구 청라동 152-1",
+      "lat": 37.52623,
+      "lng": 126.63735,
+      "signature": "파스타, 비스트로 요리",
       "price_level": 3,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "hours": "11:30~22:00 (브레이크 15:00~17:00 전후)",
       "description": "청라호수공원이 바로 보이는 뷰. 분위기 있는 식사·손님 응대용.",
       "has_private_room": false,
       "good_for_vip": true,
@@ -313,19 +415,22 @@
         "호수뷰",
         "분위기"
       ],
-      "source": "블로그 후기 (검색 결과)",
-      "lat": 37.52789,
-      "lng": 126.6368,
+      "source": "다이닝코드, polle, trip.com",
       "location_verified": false
     },
     {
       "key": "gugonghwaro",
       "name": "구공화로 청라본점",
-      "category": "고기/구이",
+      "category": "일식",
+      "subcategory": "야키니쿠",
       "area": "lake",
-      "address": "인천 서구 청라동",
+      "address": null,
+      "address_note": "청라국제도시 (정확한 주소 미확인)",
       "signature": "소고기 야키니쿠",
       "price_level": 3,
+      "meal_times": [
+        "dinner"
+      ],
       "description": "실내가 넓어 단체 모임에 적합.",
       "has_private_room": false,
       "good_for_vip": false,
@@ -334,19 +439,29 @@
         "야키니쿠",
         "단체"
       ],
-      "source": "autoreserve.com",
-      "lat": 37.53242,
-      "lng": 126.63874,
+      "source": "autoreserve",
+      "lat": 37.53022,
+      "lng": 126.63574,
       "location_verified": false
     },
     {
       "key": "baeknyeon",
       "name": "백년갈비 청라점",
-      "category": "고기/구이",
-      "area": "hq",
-      "address": "인천 서구 청라동",
-      "signature": "갈비",
+      "category": "한식",
+      "subcategory": "돼지갈비",
+      "area": "canal",
+      "address": "인천 서구 청라커낼로288번길 16 키움프라자",
+      "address_detail": "1층",
+      "jibun_address": "인천 서구 청라동 157-2",
+      "lat": 37.53389,
+      "lng": 126.64634,
+      "location_verified": true,
+      "signature": "돼지갈비, 솥밥",
       "price_level": 2,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
       "description": "합리적인 가격, 지역 주민 평판이 좋은 갈비집.",
       "has_private_room": false,
       "good_for_vip": false,
@@ -355,20 +470,28 @@
         "갈비",
         "회식"
       ],
-      "source": "autoreserve.com",
-      "lat": 37.55769,
-      "lng": 126.62524,
-      "location_verified": false
+      "source": "다이닝코드, 블로그"
     },
     {
       "key": "sangmu",
       "name": "상무초밥 청라점",
       "category": "일식",
-      "area": "hq",
-      "address": "인천 서구 청라동",
+      "subcategory": "초밥",
+      "area": "canal",
+      "address": "인천 서구 청라에메랄드로 79 커넬워크",
+      "address_detail": "1층",
+      "jibun_address": "인천 서구 청라동 165-11",
+      "lat": 37.53242,
+      "lng": 126.65548,
+      "location_verified": true,
       "signature": "초밥 세트",
       "price_level": 2,
-      "description": "초밥 프랜차이즈. 점심 한 끼로 무난.",
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "hours": "~21:30 또는 22:00 (출처별 상이)",
+      "description": "점심 한 끼로 무난한 초밥.",
       "has_private_room": false,
       "good_for_vip": false,
       "good_for_group": false,
@@ -376,20 +499,27 @@
         "초밥",
         "점심"
       ],
-      "source": "autoreserve.com",
-      "lat": 37.554,
-      "lng": 126.62764,
-      "location_verified": false
+      "source": "테이블링, 다이닝코드"
     },
     {
       "key": "costco",
       "name": "코스트코 청라점 푸드코트",
-      "category": "분식/간편식",
+      "category": "분식·간편식",
+      "subcategory": "푸드코트",
       "area": "costco",
       "address": "인천 서구 첨단서로 188",
+      "address_detail": "코스트코 1층",
+      "lat": 37.53968,
+      "lng": 126.61751,
+      "location_verified": true,
       "signature": "피자, 핫도그, 불고기베이크",
       "price_level": 1,
-      "description": "HQ에서 가까운 간편식. 정기휴무(매월 2·4번째 일요일)·영업시간은 방문 전 확인.",
+      "meal_times": [
+        "lunch"
+      ],
+      "hours": "매장 영업시간 기준 (매월 2·4번째 일요일 휴무)",
+      "parking": "코스트코 주차장",
+      "description": "HQ에서 가까운 간편식.",
       "has_private_room": false,
       "good_for_vip": false,
       "good_for_group": false,
@@ -397,19 +527,25 @@
         "간편식",
         "주차"
       ],
-      "source": "OSM 좌표, 나무위키",
-      "lat": 37.53968,
-      "lng": 126.61751,
-      "location_verified": true
+      "source": "OSM, 나무위키"
     },
     {
       "key": "ihwamara",
       "name": "이화마라",
       "category": "중식",
+      "subcategory": "마라탕",
       "area": "geomam",
-      "address": "인천 서구 승학로 497 검암프라자 2층",
+      "address": "인천 서구 승학로 497 검암프라자",
+      "address_detail": "2층",
+      "lat": 37.56555,
+      "lng": 126.67498,
+      "location_verified": true,
       "signature": "사골 베이스 마라탕",
       "price_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
       "description": "검암역 인근 마라탕.",
       "has_private_room": false,
       "good_for_vip": false,
@@ -417,41 +553,57 @@
       "tags": [
         "마라탕"
       ],
-      "source": "siksinhot 매거진 10261",
-      "lat": 37.56555,
-      "lng": 126.67498,
-      "location_verified": true
+      "source": "식신 매거진"
     },
     {
       "key": "dubu",
       "name": "두부랑콩비지",
       "category": "한식",
+      "subcategory": "순두부·청국장",
       "area": "geomam",
-      "address": "인천 서구 검암동 (검암역 인근)",
-      "signature": "청국장, 순두부",
+      "address": "인천 서구 아라로 31",
+      "address_detail": "1층",
+      "jibun_address": "인천 서구 시천동 149-3",
+      "lat": 37.57308,
+      "lng": 126.684,
+      "signature": "청국장, 순두부, 콩국수",
       "price_level": 1,
-      "description": "셀프 반찬바, 진한 국물의 한식집.",
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "phone": "032-876-8111",
+      "parking": "가게 앞 주차 넉넉",
+      "description": "셀프 반찬바, 진한 국물의 한식집. 아라뱃길 인근.",
       "has_private_room": false,
       "good_for_vip": false,
       "good_for_group": false,
       "tags": [
         "점심",
-        "반찬바"
+        "반찬바",
+        "주차편리"
       ],
-      "source": "siksinhot 매거진 10261",
-      "lat": 37.56699,
-      "lng": 126.67306,
+      "source": "다이닝코드, triple, 식신",
       "location_verified": false
     },
     {
       "key": "ruwonjangeo",
       "name": "루원장어마을",
-      "category": "해산물",
+      "category": "한식",
+      "subcategory": "장어구이",
       "area": "ruwon",
-      "address": "인천 서구 루원시티",
+      "address": "인천 서구 염곡로498번안길 28",
+      "address_detail": "1층 10호",
+      "jibun_address": "인천 서구 가정동 611-23",
+      "lat": 37.5287,
+      "lng": 126.67096,
       "signature": "민물장어·갯벌장어 숯불구이",
-      "price_level": 3,
-      "description": "숯불 장어구이. 보양식·손님 접대용.",
+      "price_level": 4,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "description": "숯불 장어구이. 보양식·손님 접대용. 가정역 4번 출구 약 500m.",
       "has_private_room": false,
       "good_for_vip": true,
       "good_for_group": true,
@@ -459,9 +611,7 @@
         "장어",
         "보양식"
       ],
-      "source": "daangn 로컬프로필",
-      "lat": 37.52593,
-      "lng": 126.67541,
+      "source": "다이닝코드, 블로그",
       "location_verified": false
     }
   ]

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Circle, CircleMarker, MapContainer, Marker, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { CATEGORY_COLOR, CATEGORY_EMOJI, HQ, LANDMARKS, RADIUS_KM } from "@/lib/config";
+import { AREAS, HQ, LANDMARKS, RADIUS_KM, catMeta, type AreaKey } from "@/lib/config";
 import { formatKm, fromHq } from "@/lib/geo";
 import type { Restaurant } from "@/lib/types";
 
@@ -19,23 +19,36 @@ function offsetCenter(map: L.Map, latlng: L.LatLngExpression, zoom: number) {
 
 const hqIcon = L.divIcon({
   className: "",
-  html: `<div class="hq-marker"><div class="hq-pulse"></div><div class="hq-badge"><img src="/hana-symbol.png" alt="" /></div><div class="hq-label">하나금융그룹 청라 HQ</div></div>`,
-  iconSize: [48, 48],
-  iconAnchor: [24, 24],
+  html: `<div class="hq-marker"><div class="hq-pulse"></div><div class="hq-flag">🚩</div><div class="hq-badge"><img src="/hana-symbol.png" alt="" /></div><div class="hq-label"><b>START</b>하나금융그룹 청라 HQ</div></div>`,
+  iconSize: [64, 64],
+  iconAnchor: [32, 32],
 });
 
-function pinIcon(r: Restaurant, active: boolean) {
-  const color = CATEGORY_COLOR[r.category] ?? "#a0a8b5";
-  const emoji = CATEGORY_EMOJI[r.category] ?? "🍴";
-  const rating = r.review_count ? `<span class="pin-rate">★ ${r.avg_rating.toFixed(1)}</span>` : "";
+function zoneIcon(k: AreaKey) {
+  const z = AREAS[k];
   return L.divIcon({
     className: "",
-    html: `<div class="pin${active ? " active" : ""}${r.location_verified ? "" : " approx"}" style="--c:${color}">
-      <div class="pin-bubble"><span class="pin-emoji">${emoji}</span>${r.good_for_vip ? '<i class="pin-vip">VIP</i>' : ""}</div>
+    html: `<div class="zone-sign" style="--zc:${z.color}"><span>${z.emoji}</span>${z.label}</div>`,
+    iconSize: [0, 0],
+    iconAnchor: [0, 0],
+  });
+}
+
+function landmarkIcon(name: string, emoji: string) {
+  return L.divIcon({ className: "", html: `<div class="landmark"><span>${emoji}</span>${name}</div>`, iconSize: [0, 0], iconAnchor: [0, 0] });
+}
+
+function pinIcon(r: Restaurant, no: number | undefined, active: boolean) {
+  const m = catMeta(r.category);
+  const rating = r.review_count ? `<span class="pin-rate">★${r.avg_rating.toFixed(1)}</span>` : "";
+  return L.divIcon({
+    className: "",
+    html: `<div class="pin${active ? " active" : ""}${r.location_verified ? "" : " approx"}" style="--c:${m.color}">
+      <div class="pin-bubble"><span class="pin-emoji">${m.emoji}</span>${no != null ? `<i class="pin-no">${no}</i>` : ""}${r.good_for_vip ? '<i class="pin-vip">👑</i>' : ""}</div>
       ${rating}
     </div>`,
-    iconSize: [40, 48],
-    iconAnchor: [20, 44],
+    iconSize: [44, 52],
+    iconAnchor: [22, 48],
   });
 }
 
@@ -83,13 +96,15 @@ function HqCompass() {
       const size = map.getSize();
       const p = map.latLngToContainerPoint([HQ.lat, HQ.lng]);
       const leftInset = window.innerWidth > DESKTOP ? PANEL_W + 8 : 0;
+      const top = window.innerWidth > DESKTOP ? 140 : 120; // 우상단 버튼 영역 회피
+      const bottom = 70;
       const inside = p.x >= leftInset + 10 && p.x <= size.x - 10 && p.y >= 10 && p.y <= size.y - 10;
       const cx = (leftInset + size.x) / 2;
-      const cy = size.y / 2;
+      const cy = (top + size.y - bottom) / 2;
       const angle = Math.atan2(p.y - cy, p.x - cx);
-      const pad = 38;
+      const pad = 70;
       const halfW = (size.x - leftInset) / 2 - pad;
-      const halfH = size.y / 2 - pad;
+      const halfH = (size.y - top - bottom) / 2;
       const t = Math.min(halfW / Math.abs(Math.cos(angle) || 1e-6), halfH / Math.abs(Math.sin(angle) || 1e-6));
       const c = map.getCenter();
       setState({ visible: inside, x: cx + Math.cos(angle) * t, y: cy + Math.sin(angle) * t, angle, km: formatKm(fromHq(c.lat, c.lng)) });
@@ -122,15 +137,17 @@ function HqCompass() {
 
 export default function MapView(props: {
   restaurants: Restaurant[];
+  numbers: Record<string, number>;
+  guide: boolean;
   selected: Restaurant | null;
   onSelect: (r: Restaurant) => void;
   picking: boolean;
   picked: { lat: number; lng: number } | null;
   onPick: (lat: number, lng: number) => void;
 }) {
-  const { restaurants, selected, onSelect, picking, picked, onPick } = props;
+  const { restaurants, numbers, guide, selected, onSelect, picking, picked, onPick } = props;
   return (
-    <MapContainer center={[HQ.lat, HQ.lng]} zoom={14} className={`map${picking ? " picking" : ""}`} zoomControl={false} attributionControl>
+    <MapContainer center={[HQ.lat, HQ.lng]} zoom={14} className="map" zoomControl={false} attributionControl>
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://www.hotosm.org/">HOT</a>'
         url="https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png"
@@ -138,28 +155,35 @@ export default function MapView(props: {
         maxZoom={19}
       />
       <Circle center={[HQ.lat, HQ.lng]} radius={RADIUS_KM * 1000}
-        pathOptions={{ color: "#009178", weight: 2, opacity: 0.45, dashArray: "2 8", lineCap: "round", fillColor: "#009178", fillOpacity: 0.035 }} />
-      <Circle center={[HQ.lat, HQ.lng]} radius={1000}
-        pathOptions={{ color: "#009178", weight: 1, opacity: 0.35, dashArray: "2 6", fillOpacity: 0.04 }} />
+        pathOptions={{ color: "#3d2c29", weight: 2.5, opacity: 0.35, dashArray: "1 10", lineCap: "round", fillOpacity: 0 }} />
+      {guide && (Object.keys(AREAS) as AreaKey[]).filter((k) => AREAS[k].r > 0).map((k) => {
+        const z = AREAS[k];
+        return (
+          <Circle key={k} center={[z.lat, z.lng]} radius={z.r} interactive={false}
+            pathOptions={{ color: "#ffffff", weight: 4, opacity: 0.9, dashArray: "2 9", lineCap: "round", fillColor: z.color, fillOpacity: 0.2 }} />
+        );
+      })}
+      {(Object.keys(AREAS) as AreaKey[]).filter((k) => AREAS[k].r > 0 && k !== "hq").map((k) => {
+        const z = AREAS[k];
+        return <Marker key={`zs-${k}`} position={[z.lat + (z.r / 111000) * 0.92, z.lng]} icon={zoneIcon(k)} interactive={false} zIndexOffset={-500} />;
+      })}
       {LANDMARKS.map((l) => (
-        <CircleMarker key={l.name} center={[l.lat, l.lng]} radius={3} pathOptions={{ color: "#7c8a99", weight: 0, fillOpacity: 0.7 }}>
-          <Tooltip permanent direction="right" offset={[4, 0]} className="landmark-label">{l.name}</Tooltip>
-        </CircleMarker>
+        <Marker key={l.name} position={[l.lat, l.lng]} icon={landmarkIcon(l.name, l.emoji)} interactive={false} zIndexOffset={-600} />
       ))}
       {restaurants.map((r) => (
         <Marker
           key={r.id}
           position={[r.lat, r.lng]}
-          icon={pinIcon(r, selected?.id === r.id)}
+          icon={pinIcon(r, numbers[r.id], selected?.id === r.id)}
           zIndexOffset={selected?.id === r.id ? 900 : 0}
           eventHandlers={{ click: () => !picking && onSelect(r) }}
         >
-          <Tooltip direction="top" offset={[0, -40]} className="soft-tip">{r.name}</Tooltip>
+          <Tooltip direction="top" offset={[0, -46]} className="soft-tip">{numbers[r.id] ? `${numbers[r.id]}. ` : ""}{r.name}</Tooltip>
         </Marker>
       ))}
       {/* HQ는 항상 최상단에 표시 */}
       <Marker position={[HQ.lat, HQ.lng]} icon={hqIcon} zIndexOffset={5000} interactive={false} />
-      {picked && <CircleMarker center={[picked.lat, picked.lng]} radius={11} pathOptions={{ color: "#ff6b6b", weight: 3, fillOpacity: 0.25 }} />}
+      {picked && <CircleMarker center={[picked.lat, picked.lng]} radius={11} pathOptions={{ color: "#ff5d5d", weight: 4, fillOpacity: 0.3 }} />}
       <Init />
       <FlyTo target={selected} />
       <HqCompass />

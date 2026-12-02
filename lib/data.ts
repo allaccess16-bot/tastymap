@@ -32,13 +32,13 @@ type DemoReview = Review & { password: string };
 
 function demoRestaurants(): Restaurant[] {
   const reviews = lsGet<DemoReview[]>(LS_REVIEWS, []);
-  const base = (seed.restaurants as any[]).map((r) => ({
-    id: r.key, name: r.name, category: r.category, area: r.area, address: r.address ?? null,
-    lat: r.lat, lng: r.lng, signature: r.signature ?? null, price_level: r.price_level ?? null,
-    description: r.description ?? null, tags: r.tags ?? [], has_private_room: !!r.has_private_room,
-    good_for_vip: !!r.good_for_vip, good_for_group: !!r.good_for_group,
-    location_verified: !!r.location_verified, source: r.source ?? null, created_by: "seed",
-    created_at: "2026-12-01T00:00:00Z",
+  const base = (seed.restaurants as any[]).map(({ key, ...r }) => ({
+    subcategory: null, address: null, address_detail: null, jibun_address: null, address_note: null,
+    hours: null, phone: null, parking: null, signature: null, price_level: null, description: null,
+    meal_times: ["lunch", "dinner"], tags: [], has_private_room: false, good_for_vip: false, good_for_group: false,
+    location_verified: false, source: null,
+    ...r,
+    id: key, created_by: "seed", created_at: "2026-12-01T00:00:00Z",
   }));
   const all = [...base, ...lsGet<any[]>(LS_PLACES, [])];
   return all.map((r) => {
