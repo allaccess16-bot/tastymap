@@ -3,7 +3,7 @@
 하나금융그룹 청라 HQ 반경 10km 맛집을 지도에 모아 두고, 동료들이 **별점 + 댓글**로 함께 평가하는 페이지입니다.
 점심·회식은 물론, 감사 대응이나 VIP 접대 때 데려갈 식당도 평가를 근거로 고를 수 있습니다.
 
-- **스택**: Next.js 14 (App Router) · Leaflet + OpenStreetMap · Supabase (Postgres + RLS) · Vercel
+- **스택**: Next.js 14 (App Router) · Leaflet + OpenStreetMap(HOT 스타일 타일, 소프트 필터) · Supabase (Postgres + RLS) · Vercel
 - **주요 기능**
   - HQ 중심 10km 반경 지도, 권역(HQ·코스트코·정서진·호수공원·커낼웨이·검암·루원) 필터
   - 목적별 보기: 점심 / 회식 / 접대·VIP (VIP 추천·룸·"접대/감사" 방문 평가 기준)

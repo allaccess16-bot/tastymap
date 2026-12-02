@@ -2,7 +2,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { isDemo, listRestaurants } from "@/lib/data";
-import { AREAS, CATEGORIES, CATEGORY_COLOR, PRICE_LABEL, type AreaKey } from "@/lib/config";
+import { AREAS, CATEGORIES, CATEGORY_COLOR, CATEGORY_EMOJI, MAKER, PRICE_LABEL, type AreaKey } from "@/lib/config";
 import { formatKm, fromHq } from "@/lib/geo";
 import type { Restaurant } from "@/lib/types";
 import Detail from "./Detail";
@@ -78,22 +78,21 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="top">
-        <div className="brand">
-          <span className="logo">🍽</span>
-          <div>
-            <h1>청라 맛집지도</h1>
-            <p>하나금융그룹 HQ 반경 10km · {items.length}곳 · 평가 {totalReviews}건</p>
-          </div>
-        </div>
-        <div className="top-actions">
-          {isDemo && <span className="demo" title="Supabase 환경변수를 설정하면 모든 사용자와 데이터가 공유됩니다">데모 모드</span>}
-          <button className="primary" onClick={() => { setView("add"); setSelectedId(null); setPicked(null); }}>+ 맛집 추가</button>
-        </div>
-      </header>
+      <div className="watermark" aria-label={MAKER}>{MAKER}</div>
+      <div className="top-actions">
+        {isDemo && <span className="demo" title="Supabase 환경변수를 설정하면 모든 사용자와 데이터가 공유됩니다">데모 모드</span>}
+        <button className="primary pill" onClick={() => { setView("add"); setSelectedId(null); setPicked(null); }}>＋ 맛집 추가</button>
+      </div>
 
       <main className="body">
         <aside className="panel">
+          <header className="brand">
+            <img className="brand-logo" src="/hana-logo.svg" alt="하나금융그룹" />
+            <div className="brand-title">
+              <h1>청라 맛집지도</h1>
+              <p>청라 HQ 반경 10km · {items.length}곳 · 평가 {totalReviews}건</p>
+            </div>
+          </header>
           {error && <p className="err">데이터를 불러오지 못했습니다: {error}</p>}
           {view === "detail" && selected ? (
             <Detail r={selected} onBack={back} onChanged={reload} />
@@ -122,27 +121,30 @@ export default function App() {
                 </div>
                 <div className="cats">
                   {CATEGORIES.map((c) => (
-                    <button key={c} className={cats.includes(c) ? "on" : ""} style={{ ["--c" as any]: CATEGORY_COLOR[c] }} onClick={() => toggleCat(c)}>{c}</button>
+                    <button key={c} className={cats.includes(c) ? "on" : ""} style={{ ["--c" as any]: CATEGORY_COLOR[c] }} onClick={() => toggleCat(c)}>{CATEGORY_EMOJI[c]} {c}</button>
                   ))}
                 </div>
               </div>
               <ul className="list">
                 {filtered.map((r) => (
                   <li key={r.id}>
-                    <button onClick={() => select(r)}>
-                      <div className="li-top">
-                        <span className="dot" style={{ background: CATEGORY_COLOR[r.category] ?? "#868e96" }} />
-                        <strong>{r.name}</strong>
-                        {r.good_for_vip && <span className="badge vip">VIP</span>}
-                        {r.has_private_room && <span className="badge">룸</span>}
-                        <span className="dist">{formatKm(fromHq(r.lat, r.lng))}</span>
+                    <button className="card" onClick={() => select(r)}>
+                      <span className="avatar" style={{ ["--c" as any]: CATEGORY_COLOR[r.category] ?? "#a0a8b5" }}>{CATEGORY_EMOJI[r.category] ?? "🍴"}</span>
+                      <div className="card-body">
+                        <div className="li-top">
+                          <strong>{r.name}</strong>
+                          {r.good_for_vip && <span className="badge vip">VIP</span>}
+                          {r.has_private_room && <span className="badge">룸</span>}
+                          <span className="dist">{formatKm(fromHq(r.lat, r.lng))}</span>
+                        </div>
+                        <div className="li-mid">
+                          <Stars value={r.avg_rating} />
+                          <span className="li-score">{r.review_count ? `${r.avg_rating.toFixed(1)} (${r.review_count})` : "아직 평가 없음"}</span>
+                        </div>
+                        <div className="li-sig">
+                          {r.category}{r.price_level ? ` · ${PRICE_LABEL[r.price_level].split(" ")[0]}` : ""}{r.signature ? ` · ${r.signature}` : ""}
+                        </div>
                       </div>
-                      <div className="li-mid">
-                        <Stars value={r.avg_rating} />
-                        <span>{r.review_count ? `${r.avg_rating.toFixed(1)} (${r.review_count})` : "평가 없음"}</span>
-                        <span className="muted">· {r.category}{r.price_level ? ` · ${PRICE_LABEL[r.price_level].split(" ")[0]}` : ""}</span>
-                      </div>
-                      {r.signature && <div className="li-sig muted">{r.signature}</div>}
                     </button>
                   </li>
                 ))}
