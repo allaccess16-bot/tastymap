@@ -15,7 +15,7 @@ export type AreaKey = "hq" | "lake" | "canal" | "costco" | "jsj" | "east" | "geo
 export const AREAS: Record<AreaKey, { label: string; emoji: string; lat: number; lng: number; r: number; color: string }> = {
   hq: { label: "HQ 스테이션", emoji: "🏢", lat: 37.5547, lng: 126.6268, r: 650, color: "#2fb59a" },
   costco: { label: "코스트코 마켓", emoji: "🛒", lat: 37.5396, lng: 126.6175, r: 550, color: "#5aa9e6" },
-  jsj: { label: "정서진 선셋", emoji: "🌅", lat: 37.557, lng: 126.6047, r: 600, color: "#ff8c69" },
+  jsj: { label: "정서진·아라뱃길", emoji: "🌅", lat: 37.5615, lng: 126.6105, r: 950, color: "#ff8c69" },
   lake: { label: "호수공원 레이크", emoji: "🦢", lat: 37.5300, lng: 126.6355, r: 800, color: "#4cc3d9" },
   canal: { label: "커낼웨이 스트리트", emoji: "⛵", lat: 37.5312, lng: 126.6490, r: 1050, color: "#ffb347" },
   east: { label: "청라 이스트", emoji: "🌳", lat: 37.5372, lng: 126.6575, r: 550, color: "#8ccf6d" },

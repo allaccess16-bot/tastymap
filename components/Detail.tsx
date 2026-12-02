@@ -229,7 +229,7 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onSh
         ) : (
           <>
             {r.jibun_address && <div className="navi-addr">{r.jibun_address}</div>}
-            <div className="navi-missing">정확한 도로명 주소가 아직 확인되지 않았어요. {r.address_note ?? ""} 내비에서 <b>상호명</b>으로 검색해 주세요.</div>
+            <div className="navi-missing">{r.jibun_address ? <>도로명 주소는 아직 확인되지 않았어요. 위 <b>지번 주소</b>나 <b>상호명</b>으로 내비에서 검색하세요.</> : <>정확한 주소가 아직 확인되지 않았어요. {r.address_note ?? ""} 내비에서 <b>상호명</b>으로 검색해 주세요.</>}</div>
             <div className="navi-actions">
               <button className="btn primary" onClick={() => copy("name", `${r.name} 청라`)}>{copied === "name" ? "✓ 복사됨" : "검색어 복사"}</button>
               {r.jibun_address && <button className="btn" onClick={() => copy("jibun", r.jibun_address!)}>{copied === "jibun" ? "✓ 복사됨" : "지번 복사"}</button>}

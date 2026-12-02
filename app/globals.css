@@ -536,3 +536,8 @@ label.check { margin-top: 10px; }
   .poster { box-shadow: none; margin: 0; width: 210mm; height: 297mm; zoom: 1; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 .detail-top-actions { display: flex; gap: 6px; }
+/* 축소 단계에서 핀 크기 줄이기 (55곳+) */
+.map.z-mid .pin { transform: scale(.82); }
+.map.z-far .pin { transform: scale(.62); }
+.map.z-far .pin-rate, .map.z-far .pin-vip { display: none; }
+.map.z-mid .pin.active, .map.z-far .pin.active { transform: scale(1.15); }

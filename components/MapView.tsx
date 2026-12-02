@@ -55,6 +55,12 @@ function pinIcon(r: Restaurant, no: number | undefined, active: boolean) {
 function Init() {
   const map = useMap();
   useEffect(() => {
+    const el = map.getContainer();
+    const upd = () => { const z = map.getZoom(); el.classList.toggle("z-far", z <= 13); el.classList.toggle("z-mid", z === 14); };
+    upd(); map.on("zoomend", upd);
+    return () => { map.off("zoomend", upd); };
+  }, [map]);
+  useEffect(() => {
     const z = window.innerWidth <= DESKTOP ? 13 : 14;
     map.setView(offsetCenter(map, [HQ.lat - 0.011, HQ.lng + 0.006], z), z, { animate: false });
   }, [map]);

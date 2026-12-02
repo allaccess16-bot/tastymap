@@ -1,5 +1,5 @@
 {
-  "_note": "초기 시드. 주소는 공개 맛집 플랫폼(다이닝코드, 테이블링, 식신, polle)과 블로그에서 수집. location_verified=true 는 OSM에서 건물 단위로 좌표가 확인된 곳, false 는 도로/권역 기준 대략 위치. 영업시간·전화는 바뀔 수 있음.",
+  "_note": "초기 시드(55곳). 주소는 공개 맛집 플랫폼(다이닝코드, 테이블링, 식신, polle)과 블로그에서 수집. location_verified=true 는 OSM에서 건물 단위로 좌표가 확인된 곳, false 는 도로/권역 기준 대략 위치. 영업시간·전화는 바뀔 수 있음.",
   "restaurants": [
     {
       "key": "suran",
@@ -613,6 +613,755 @@
       ],
       "source": "다이닝코드, 블로그",
       "location_verified": false
+    },
+    {
+      "key": "somchai",
+      "name": "솜차이",
+      "category": "아시안",
+      "subcategory": "태국음식",
+      "address": "인천 서구 청라대로 131",
+      "address_detail": "2층 208호",
+      "signature": "팟타이, 쌀국수",
+      "price_level": 2,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "tags": [
+        "태국"
+      ],
+      "source": "다이닝코드, 블로그",
+      "lat": 37.53333,
+      "lng": 126.63122,
+      "location_verified": true,
+      "area": "lake"
+    },
+    {
+      "key": "tinte",
+      "name": "띤뜨 청라본점",
+      "category": "아시안",
+      "subcategory": "베트남 쌀국수",
+      "address": "인천 서구 청라루비로42번길 14",
+      "address_detail": "1층 102호",
+      "signature": "쌀국수, 카오팟 무쌉",
+      "price_level": 2,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "tags": [
+        "쌀국수"
+      ],
+      "source": "다이닝코드, 블로그",
+      "lat": 37.52905,
+      "lng": 126.6419,
+      "location_verified": false,
+      "area": "canal"
+    },
+    {
+      "key": "drunkenthai",
+      "name": "드렁킨타이 청라점",
+      "category": "아시안",
+      "subcategory": "태국음식",
+      "jibun_address": "인천 서구 청라동 157-21",
+      "address_detail": "147호",
+      "signature": "태국 요리",
+      "price_level": 2,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "hours": "11:00~22:00 (브레이크 있음)",
+      "tags": [
+        "태국"
+      ],
+      "source": "다이닝코드 목록",
+      "lat": 37.53375,
+      "lng": 126.64655,
+      "location_verified": false,
+      "area": "canal"
+    },
+    {
+      "key": "mibundang",
+      "name": "미분당 청라점",
+      "category": "아시안",
+      "subcategory": "쌀국수",
+      "jibun_address": "인천 서구 청라동 160-1",
+      "signature": "양지·차돌 쌀국수",
+      "price_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "tags": [
+        "쌀국수",
+        "혼밥"
+      ],
+      "source": "다이닝코드 목록",
+      "lat": 37.533,
+      "lng": 126.6505,
+      "location_verified": false,
+      "area": "canal"
+    },
+    {
+      "key": "phomein",
+      "name": "포메인 인천청라점",
+      "category": "아시안",
+      "subcategory": "쌀국수",
+      "jibun_address": "인천 서구 청라동 164-1",
+      "signature": "쌀국수, 베트남 요리",
+      "price_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "tags": [
+        "쌀국수"
+      ],
+      "source": "다이닝코드 목록",
+      "lat": 37.5325,
+      "lng": 126.654,
+      "location_verified": false,
+      "area": "canal"
+    },
+    {
+      "key": "gwaengi",
+      "name": "괭이부리마을",
+      "category": "한식",
+      "subcategory": "한정식",
+      "address": "인천 서구 청라에메랄드로 99 지젤엠 A동",
+      "address_detail": "2층 247~249호",
+      "signature": "한정식",
+      "price_level": 3,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "tags": [
+        "한정식"
+      ],
+      "source": "식신",
+      "lat": 37.52858,
+      "lng": 126.65648,
+      "location_verified": false,
+      "area": "canal"
+    },
+    {
+      "key": "dasulgi",
+      "name": "청라다슬기해신탕",
+      "category": "한식",
+      "subcategory": "해신탕·보양식",
+      "address": "인천 서구 청라커낼로 229-9",
+      "signature": "다슬기해신탕",
+      "price_level": 3,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "tags": [
+        "보양식"
+      ],
+      "source": "식신",
+      "lat": 37.52728,
+      "lng": 126.64402,
+      "location_verified": false,
+      "area": "canal"
+    },
+    {
+      "key": "ichonok",
+      "name": "이촌옥 3rd",
+      "category": "한식",
+      "subcategory": "한식",
+      "address": "인천 서구 청라루비로42번길 6-19",
+      "address_detail": "1층",
+      "price_level": 2,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "tags": [],
+      "source": "식신",
+      "lat": 37.52875,
+      "lng": 126.642,
+      "location_verified": false,
+      "area": "canal"
+    },
+    {
+      "key": "sariwon",
+      "name": "사리원냉면",
+      "category": "한식",
+      "subcategory": "냉면",
+      "address": "인천 서구 청라커낼로329번길 11",
+      "address_detail": "1층",
+      "jibun_address": "인천 서구 청라동 146-2",
+      "signature": "물냉면 (14,000원)",
+      "price_level": 2,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "hours": "브레이크 15:30~16:30, 수요일 휴무",
+      "phone": "032-888-0690",
+      "parking": "매장 주차 가능",
+      "tags": [
+        "냉면",
+        "주차"
+      ],
+      "source": "다이닝코드",
+      "lat": 37.53803,
+      "lng": 126.64345,
+      "location_verified": false,
+      "area": "canal"
+    },
+    {
+      "key": "jingukban",
+      "name": "더진국 수육국밥 청라시티타워역점",
+      "category": "한식",
+      "subcategory": "수육국밥",
+      "jibun_address": "인천 서구 청라동 96-7",
+      "signature": "수육국밥, 순대국",
+      "price_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "tags": [
+        "국밥",
+        "해장"
+      ],
+      "source": "다이닝코드",
+      "lat": 37.52888,
+      "lng": 126.63444,
+      "location_verified": false,
+      "area": "lake"
+    },
+    {
+      "key": "gohyangok",
+      "name": "고향옥얼큰순대국 청라점",
+      "category": "한식",
+      "subcategory": "순대국",
+      "jibun_address": "인천 서구 청라동 163-1",
+      "signature": "얼큰순대국",
+      "price_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "phone": "032-563-6655",
+      "tags": [
+        "국밥",
+        "해장"
+      ],
+      "source": "다이닝코드",
+      "lat": 37.53275,
+      "lng": 126.6532,
+      "location_verified": false,
+      "area": "canal"
+    },
+    {
+      "key": "suraok",
+      "name": "수라옥순대국",
+      "category": "한식",
+      "subcategory": "순대국",
+      "jibun_address": "인천 서구 청라동 169-2",
+      "signature": "순대국",
+      "price_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "tags": [
+        "국밥"
+      ],
+      "source": "다이닝코드",
+      "lat": 37.5318,
+      "lng": 126.6579,
+      "location_verified": false,
+      "area": "east"
+    },
+    {
+      "key": "yeoljeong",
+      "name": "열정국밥",
+      "category": "한식",
+      "subcategory": "돼지국밥",
+      "address": "인천 서구 청라에메랄드로 84 딜라이트타워2",
+      "jibun_address": "인천 서구 청라동 167-17",
+      "signature": "얼큰 돼지국밥",
+      "price_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "tags": [
+        "국밥"
+      ],
+      "source": "다이닝코드 (지번 기준, 2023 리뷰)",
+      "lat": 37.53205,
+      "lng": 126.65695,
+      "location_verified": true,
+      "area": "east"
+    },
+    {
+      "key": "jincheon",
+      "name": "진천토종순대우렁추어탕 청라점",
+      "category": "한식",
+      "subcategory": "순대국·추어탕",
+      "jibun_address": "인천 서구 청라동 174-9",
+      "signature": "순대국, 추어탕",
+      "price_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "tags": [
+        "국밥",
+        "보양식"
+      ],
+      "source": "다이닝코드",
+      "lat": 37.53194,
+      "lng": 126.63372,
+      "location_verified": false,
+      "area": "lake"
+    },
+    {
+      "key": "tsuzuku",
+      "name": "스시 츠즈쿠",
+      "category": "일식",
+      "subcategory": "오마카세",
+      "address": "인천 서구 청라커낼로288번길 8-10",
+      "address_detail": "121호",
+      "signature": "스시 오마카세",
+      "price_level": 4,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "phone": "0507-1373-1162",
+      "description": "100% 예약제.",
+      "tags": [
+        "오마카세",
+        "예약필수"
+      ],
+      "good_for_vip": true,
+      "source": "블로그",
+      "lat": 37.53365,
+      "lng": 126.646,
+      "location_verified": false,
+      "area": "canal"
+    },
+    {
+      "key": "ryou",
+      "name": "스시 료우",
+      "category": "일식",
+      "subcategory": "오마카세",
+      "address": "인천 서구 크리스탈로 100 청라호수공원프라자",
+      "address_detail": "303호",
+      "signature": "런치 오마카세 65,000원 / 디너 140,000원",
+      "price_level": 5,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "tags": [
+        "오마카세",
+        "예약필수"
+      ],
+      "good_for_vip": true,
+      "source": "polle",
+      "lat": 37.52623,
+      "lng": 126.63735,
+      "location_verified": false,
+      "area": "lake"
+    },
+    {
+      "key": "sangchai",
+      "name": "상차이 청라점",
+      "category": "중식",
+      "subcategory": "코스요리",
+      "address": "인천 서구 청라라임로 85 청라린스트라우스판매시설",
+      "address_detail": "2층",
+      "signature": "중식 코스요리",
+      "price_level": 3,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "phone": "032-573-3388",
+      "description": "개별룸·예약 가능. 코스요리 가성비가 좋다는 평.",
+      "tags": [
+        "룸",
+        "코스",
+        "예약"
+      ],
+      "has_private_room": true,
+      "good_for_vip": true,
+      "good_for_group": true,
+      "source": "다이닝코드",
+      "lat": 37.53015,
+      "lng": 126.65329,
+      "location_verified": false,
+      "area": "canal"
+    },
+    {
+      "key": "maru",
+      "name": "이자카야 마루",
+      "category": "주점·바",
+      "subcategory": "이자카야",
+      "address": "인천 서구 청라루비로134번길 6-25",
+      "address_detail": "1층 102호",
+      "price_level": 3,
+      "meal_times": [
+        "dinner"
+      ],
+      "hours": "평일 11:30~02:30",
+      "tags": [
+        "2차"
+      ],
+      "source": "식신",
+      "lat": 37.53657,
+      "lng": 126.64166,
+      "location_verified": false,
+      "area": "lake"
+    },
+    {
+      "key": "ugyu",
+      "name": "이자카야 우규 청라점",
+      "category": "주점·바",
+      "subcategory": "이자카야·육회",
+      "address": "인천 서구 중봉대로586번길 9-19",
+      "address_detail": "지하 B03·B04호",
+      "signature": "육회",
+      "price_level": 3,
+      "meal_times": [
+        "dinner"
+      ],
+      "description": "단체 예약 가능.",
+      "tags": [
+        "회식",
+        "2차"
+      ],
+      "good_for_group": true,
+      "source": "다이닝코드",
+      "lat": 37.5328,
+      "lng": 126.65265,
+      "location_verified": false,
+      "area": "canal"
+    },
+    {
+      "key": "hatane",
+      "name": "하타네 청라점",
+      "category": "주점·바",
+      "subcategory": "이자카야",
+      "address": "인천 서구 중봉대로612번길 10-16",
+      "address_detail": "지하1층 B09호",
+      "price_level": 3,
+      "meal_times": [
+        "dinner"
+      ],
+      "hours": "화요일 정기휴무",
+      "tags": [
+        "2차"
+      ],
+      "source": "다이닝코드",
+      "lat": 37.5342,
+      "lng": 126.652,
+      "location_verified": false,
+      "area": "canal"
+    },
+    {
+      "key": "siseon",
+      "name": "시선 인천청라점",
+      "category": "주점·바",
+      "subcategory": "이자카야",
+      "address": "인천 서구 중봉대로612번길 10-12",
+      "address_detail": "지하 B05·B06호",
+      "price_level": 3,
+      "meal_times": [
+        "dinner"
+      ],
+      "parking": "건물 내 주차 가능",
+      "description": "회식·단체모임, 2차로 많이 찾는 곳.",
+      "tags": [
+        "회식",
+        "2차"
+      ],
+      "good_for_group": true,
+      "source": "다이닝코드",
+      "lat": 37.53435,
+      "lng": 126.65185,
+      "location_verified": false,
+      "area": "canal"
+    },
+    {
+      "key": "nakasu",
+      "name": "나카스",
+      "category": "주점·바",
+      "subcategory": "이자카야·숙성회",
+      "address": "인천 서구 중봉대로586번길 9-11",
+      "address_detail": "1층 112호",
+      "signature": "숙성회",
+      "price_level": 3,
+      "meal_times": [
+        "dinner"
+      ],
+      "parking": "건물 지하주차장",
+      "tags": [
+        "숙성회",
+        "2차"
+      ],
+      "source": "다이닝코드",
+      "lat": 37.53255,
+      "lng": 126.6523,
+      "location_verified": false,
+      "area": "canal"
+    },
+    {
+      "key": "washam",
+      "name": "와샴",
+      "category": "주점·바",
+      "subcategory": "와인바",
+      "address": "인천 서구 중봉대로612번길 10-17 청라타워돔",
+      "address_detail": "1층",
+      "price_level": 3,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "hours": "화~일 12:00~21:30",
+      "parking": "건물 내 무료 주차",
+      "tags": [
+        "와인",
+        "분위기"
+      ],
+      "source": "다이닝코드",
+      "lat": 37.5341,
+      "lng": 126.65225,
+      "location_verified": false,
+      "area": "canal"
+    },
+    {
+      "key": "eggdaughters",
+      "name": "계란집딸들",
+      "category": "카페·디저트",
+      "subcategory": "베이커리 카페",
+      "address": "인천 서구 크리스탈로 100 청라호수공원프라자",
+      "address_detail": "1층",
+      "signature": "빵, 커피",
+      "price_level": 1,
+      "meal_times": [
+        "lunch"
+      ],
+      "phone": "070-7808-7074",
+      "tags": [
+        "호수공원",
+        "빵"
+      ],
+      "source": "다이닝코드",
+      "lat": 37.52623,
+      "lng": 126.63735,
+      "location_verified": false,
+      "area": "lake"
+    },
+    {
+      "key": "brunchbean",
+      "name": "브런치빈",
+      "category": "양식",
+      "subcategory": "브런치·파스타·피자",
+      "address": "인천 서구 청라라임로 57 영화블렌하임",
+      "address_detail": "2층 203·204호",
+      "jibun_address": "인천 서구 청라동 162-21",
+      "signature": "브런치, 피자, 파스타, 리조또",
+      "price_level": 2,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "tags": [
+        "브런치"
+      ],
+      "source": "다이닝코드",
+      "lat": 37.53682,
+      "lng": 126.65328,
+      "location_verified": false,
+      "area": "east"
+    },
+    {
+      "key": "jangteo",
+      "name": "정서진장터국밥",
+      "category": "한식",
+      "subcategory": "국밥",
+      "address": "인천 서구 뱃길1로 3",
+      "price_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "tags": [
+        "국밥",
+        "정서진"
+      ],
+      "source": "검색 결과 (영업 여부 확인 필요)",
+      "lat": 37.56587,
+      "lng": 126.61464,
+      "location_verified": false,
+      "area": "jsj"
+    },
+    {
+      "key": "sodam",
+      "name": "소담한식뷔페",
+      "category": "한식",
+      "subcategory": "한식뷔페",
+      "address": "인천 서구 뱃길1로 19",
+      "price_level": 1,
+      "meal_times": [
+        "lunch"
+      ],
+      "tags": [
+        "한식뷔페",
+        "가성비"
+      ],
+      "source": "검색 결과 (영업 여부 확인 필요)",
+      "lat": 37.5656,
+      "lng": 126.6152,
+      "location_verified": false,
+      "area": "jsj"
+    },
+    {
+      "key": "arabuffet",
+      "name": "아라한식부페",
+      "category": "한식",
+      "subcategory": "한식뷔페",
+      "address": "인천 서구 뱃길1로 13-4",
+      "price_level": 1,
+      "meal_times": [
+        "lunch"
+      ],
+      "tags": [
+        "한식뷔페",
+        "가성비"
+      ],
+      "source": "검색 결과 (영업 여부 확인 필요)",
+      "lat": 37.5661,
+      "lng": 126.6141,
+      "location_verified": false,
+      "area": "jsj"
+    },
+    {
+      "key": "seojinbuffet",
+      "name": "서진한식뷔페",
+      "category": "한식",
+      "subcategory": "한식뷔페",
+      "address": "인천 서구 정서진5로 37",
+      "price_level": 1,
+      "meal_times": [
+        "lunch"
+      ],
+      "tags": [
+        "한식뷔페",
+        "가성비"
+      ],
+      "source": "검색 결과 (영업 여부 확인 필요)",
+      "lat": 37.56062,
+      "lng": 126.61818,
+      "location_verified": false,
+      "area": "jsj"
+    },
+    {
+      "key": "dongnam",
+      "name": "동남집 루원시티점",
+      "category": "한식",
+      "subcategory": "곰탕·수육",
+      "address": "인천 서구 염곡로464번길 24",
+      "signature": "양지곰탕 11,000원, 얼큰양지곰탕, 갈비탕, 수육",
+      "price_level": 2,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "parking": "지하주차장",
+      "description": "가정역 4번 출구 도보 3~4분.",
+      "tags": [
+        "곰탕",
+        "수육"
+      ],
+      "good_for_group": true,
+      "source": "식신 매거진",
+      "lat": 37.5261,
+      "lng": 126.67148,
+      "location_verified": false,
+      "area": "ruwon"
+    },
+    {
+      "key": "euljiro",
+      "name": "을지로 연탄구이 루원시티점",
+      "category": "한식",
+      "subcategory": "연탄구이",
+      "address": "인천 서구 염곡로464번길 15",
+      "address_detail": "120·121호",
+      "signature": "연탄 돼지구이 (100g 5,900원)",
+      "price_level": 2,
+      "meal_times": [
+        "dinner"
+      ],
+      "description": "가정역 4번 출구 약 300m.",
+      "tags": [
+        "회식",
+        "고기"
+      ],
+      "good_for_group": true,
+      "source": "식신 매거진",
+      "lat": 37.52585,
+      "lng": 126.6712,
+      "location_verified": false,
+      "area": "ruwon"
+    },
+    {
+      "key": "heukdwaeji",
+      "name": "흑돼지형제들 가정루원시티본점",
+      "category": "한식",
+      "subcategory": "흑돼지구이",
+      "address": "인천 서구 염곡로464번길 15",
+      "address_detail": "1층 101~103호",
+      "signature": "연탄 흑돼지",
+      "price_level": 2,
+      "meal_times": [
+        "dinner"
+      ],
+      "tags": [
+        "회식",
+        "고기"
+      ],
+      "good_for_group": true,
+      "source": "식신 매거진",
+      "lat": 37.52575,
+      "lng": 126.67165,
+      "location_verified": false,
+      "area": "ruwon"
+    },
+    {
+      "key": "buyoung",
+      "name": "부영정육백화점 숯불구이",
+      "category": "한식",
+      "subcategory": "정육식당·소고기",
+      "address": "인천 서구 석곶로 19",
+      "jibun_address": "인천 서구 가정동 504-15",
+      "signature": "정육점 직영 소고기",
+      "price_level": 3,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "parking": "정서진중앙시장 주차장 이용",
+      "tags": [
+        "소고기",
+        "정육식당"
+      ],
+      "good_for_group": true,
+      "source": "식신 매거진",
+      "lat": 37.51875,
+      "lng": 126.67372,
+      "location_verified": false,
+      "area": "ruwon"
     }
   ]
 }
