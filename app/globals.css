@@ -630,3 +630,37 @@ label.check { margin-top: 10px; }
 .postcode-bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
 .postcode-frame { height: 420px; }
 .warn-line { margin: -4px 0 0; font-size: 12.5px; font-weight: 600; color: #8a5a00; }
+
+/* ========== 홍보 포스터 (A4) ========== */
+.poster.promo { padding: 12mm 15mm 8mm; height: 297mm; min-height: 0; background: #fffaf2; background-image: radial-gradient(circle at 105% -5%, #ffe2a6 0, transparent 34%), radial-gradient(circle at -10% 108%, #cdeee3 0, transparent 38%); }
+.pr-top { display: flex; justify-content: space-between; align-items: center; }
+.pr-top img { height: 8.5mm; }
+.pr-top span { font-size: 11pt; font-weight: 800; color: #fff; background: var(--brand); padding: 1.8mm 4.5mm; border-radius: 999px; }
+.pr-hero { margin-top: 6mm; }
+.pr-kicker { margin: 0; font-size: 17pt; font-weight: 800; color: var(--accent); letter-spacing: -0.02em; }
+.pr-hero h1 { margin: 1.5mm 0 0; font-size: 46pt; line-height: 1.02; font-weight: 800; letter-spacing: -0.045em; }
+.pr-hero h1 span { font-family: var(--display); font-weight: 400; color: var(--brand); letter-spacing: 0; }
+.pr-lead { margin: 3mm 0 0; font-size: 12.5pt; color: var(--ink-2); line-height: 1.5; }
+.pr-lead b { color: var(--ink); }
+.pr-body { display: grid; grid-template-columns: minmax(0, 1fr) 50mm; gap: 8mm; align-items: center; margin-top: 6mm; }
+.pr-features { list-style: none; margin: 0; padding: 0; display: grid; gap: 2.6mm; }
+.pr-features li { display: flex; gap: 4mm; align-items: center; background: rgba(255,255,255,.85); border-radius: 4.5mm; padding: 2.3mm 3.5mm; box-shadow: 0 1px 3px rgba(38,33,29,.08); }
+.pr-features li > span { width: 11mm; height: 11mm; flex: none; border-radius: 3.5mm; display: grid; place-items: center; font-size: 17pt; background: var(--sun-soft); }
+.pr-features b { display: block; font-size: 12.5pt; letter-spacing: -0.02em; }
+.pr-features small { display: block; font-size: 9.5pt; color: var(--muted); margin-top: .5mm; }
+.pr-phone { margin: 0; justify-self: center; width: 50mm; padding: 2.2mm; background: #1d1a17; border-radius: 9mm; box-shadow: 0 10px 30px rgba(38,33,29,.25); transform: rotate(2.5deg); }
+.pr-phone img { width: 100%; display: block; border-radius: 7mm; aspect-ratio: 390 / 844; object-fit: cover; object-position: top; }
+.pr-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin-top: 6mm; }
+.pr-stats div { text-align: center; background: #fff; border-radius: 5mm; padding: 3mm 2mm; box-shadow: 0 1px 3px rgba(38,33,29,.08); }
+.pr-stats b { display: block; font-size: 24pt; line-height: 1; color: var(--brand-d); letter-spacing: -0.03em; }
+.pr-stats b small { font-size: 12pt; margin-left: .6mm; color: var(--ink-2); }
+.pr-stats span { display: block; margin-top: 1.5mm; font-size: 10pt; color: var(--muted); font-weight: 700; }
+.pr-qr { display: flex; gap: 7mm; align-items: center; margin-top: 6mm; background: var(--ink); color: #fff; border-radius: 7mm; padding: 6mm 7mm; }
+.pr-qr-code { width: 40mm; height: 40mm; flex: none; background: #fff; border-radius: 3mm; padding: 2.5mm; }
+.pr-qr-code svg { width: 100%; height: 100%; display: block; }
+.pr-qr-text { display: grid; gap: 2mm; min-width: 0; }
+.pr-qr-text b { font-size: 18pt; letter-spacing: -0.02em; }
+.pr-qr-text span { font-size: 11pt; color: #e8e2d9; line-height: 1.5; }
+.pr-qr-text code { font-size: 11pt; background: none; border: 0; padding: 0; color: var(--sun); }
+.pr-foot { margin-top: auto; padding-top: 3mm; text-align: right; font-size: 9pt; color: var(--muted); }
+
