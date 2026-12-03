@@ -104,17 +104,18 @@ export async function deleteReview(id: string, password: string): Promise<boolea
   return !!data;
 }
 
-export async function addRestaurant(r: NewRestaurant): Promise<string> {
+/** 맛집 등록: 일반 사용자는 '승인 대기', 관리자 로그인 상태면 바로 공개 */
+export async function addRestaurant(r: NewRestaurant): Promise<{ id: string; status: "pending" | "approved" }> {
   if (!sb) {
     const id = crypto.randomUUID();
     const places = lsGet<any[]>(LS_PLACES, []);
     places.push({ ...r, id, source: null, created_at: new Date().toISOString() });
     lsSet(LS_PLACES, places);
-    return id;
+    return { id, status: "approved" };
   }
-  const { data, error } = await sb.from("restaurants").insert(r).select("id").single();
+  const { data, error } = await sb.rpc("submit_restaurant", { p: r, p_pass: getAdminPass() ?? null });
   if (error) throw new Error(error.message.includes("within_10km") ? "HQ 반경 10km 밖의 위치입니다" : error.message);
-  return data.id as string;
+  return data as { id: string; status: "pending" | "approved" };
 }
 
 /* ================= 관리자 ================= */
@@ -154,6 +155,15 @@ export const adminDeleteReview = (id: string) => adminRpc("admin_delete_review",
 export const adminUpdateReview = (id: string, v: { rating: number; comment: string; nickname: string; visit_purpose: string | null }) =>
   adminRpc("admin_update_review", { p_id: id, p_rating: v.rating, p_comment: v.comment, p_nickname: v.nickname, p_visit_purpose: v.visit_purpose ?? "" });
 export const adminUpdateRestaurant = (id: string, patch: Record<string, unknown>) => adminRpc("admin_update_restaurant", { p_id: id, p: patch });
+export async function adminListPending(): Promise<Restaurant[]> {
+  if (!sb) return [];
+  const pass = getAdminPass();
+  if (!pass) throw new Error("관리자 로그인이 필요합니다");
+  const { data, error } = await sb.rpc("admin_list_pending", { p_pass: pass });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Restaurant[];
+}
+export const adminDecideRestaurant = (id: string, approve: boolean) => adminRpc("admin_decide_restaurant", { p_id: id, p_approve: approve });
 export const adminDeleteRestaurant = (id: string) => adminRpc("admin_delete_restaurant", { p_id: id });
 
 export async function adminRecomputeDrive(onlyMissing: boolean) {

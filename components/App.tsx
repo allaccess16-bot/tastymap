@@ -1,7 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getAdminPass, isDemo, listRestaurants } from "@/lib/data";
+import { adminListPending, getAdminPass, isDemo, listRestaurants } from "@/lib/data";
 import { AREAS, CATEGORIES, MAKER, PRICES, catMeta, priceOf, type AreaKey } from "@/lib/config";
 import { formatKm, fromHq } from "@/lib/geo";
 import type { Restaurant } from "@/lib/types";
@@ -11,6 +11,7 @@ import EditPlace from "./EditPlace";
 import Recommend from "./Recommend";
 import AdminModal from "./Admin";
 import KakaoBulk from "./KakaoBulk";
+import Pending from "./Pending";
 import ShareModal from "./ShareModal";
 import type { ShareTarget } from "@/lib/share";
 import { Score } from "./Stars";
@@ -50,6 +51,10 @@ export default function App() {
   const [showAdmin, setShowAdmin] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [showKakao, setShowKakao] = useState(false);
+  const [showPending, setShowPending] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
+  const refreshPending = useCallback(() => { adminListPending().then((l) => setPendingCount(l.length)).catch(() => setPendingCount(0)); }, []);
+  useEffect(() => { if (isAdmin) refreshPending(); else setPendingCount(0); }, [isAdmin, refreshPending]);
   const [share, setShare] = useState<ShareTarget | null>(null);
   /* 모바일 바텀시트: peek(지도 크게) · half · full(목록 크게) */
   const [snap, setSnap] = useState<"peek" | "half" | "full">("half");
@@ -165,10 +170,10 @@ export default function App() {
       <div className="watermark" aria-label={MAKER}>{MAKER}</div>
       <div className="top-actions">
         {isDemo && <span className="demo" title="Supabase 환경변수를 설정하면 데이터가 공유됩니다">데모</span>}
-        {isAdmin && <button className="admin-chip" onClick={() => setShowAdmin(true)}>🔐 관리자</button>}
+        {isAdmin && <button className="admin-chip" onClick={() => setShowAdmin(true)}>🔐 관리자{pendingCount > 0 && <span className="count-badge">{pendingCount}</span>}</button>}
         <button className="btn icon-btn" onClick={() => setShare({ kind: "app" })} aria-label="친구에게 공유" title="친구에게 공유">📤</button>
         <button className="btn sun" onClick={() => setShowRec(true)}>🎰 <span className="hide-xs">오늘 </span>뭐 먹지?</button>
-        <button className="btn accent" onClick={() => { setView("add"); setSelectedId(null); setPicked(null); }}>＋ <span className="hide-xs">맛집 </span>추가</button>
+        <button className="btn accent" onClick={() => { setView("add"); setSelectedId(null); setPicked(null); if (isMobile()) setSnap("half"); panelRef.current?.scrollTo({ top: 0 }); }}>＋ <span className="hide-xs">맛집 </span>추가</button>
       </div>
       <div className="map-toggle" role="group" aria-label="지도 스타일">
         <button className={guide ? "on" : ""} onClick={() => setGuide(true)}>가이드맵</button>
@@ -194,7 +199,8 @@ export default function App() {
               onSaved={async () => { await reload(); setView("detail"); }}
               onDeleted={async () => { await reload(); back(); }} />
           ) : view === "add" ? (
-            <AddPlace picked={picked} setPicked={setPicked} existingNames={items.map((r) => r.name)} onCancel={() => { setView("list"); setPicked(null); }}
+            <AddPlace picked={picked} setPicked={setPicked} existingNames={items.map((r) => r.name)} isAdmin={isAdmin}
+              onPickOnMap={isMobile() ? () => setSnap("peek") : undefined} onCancel={() => { setView("list"); setPicked(null); }}
               onDone={async (id) => { await reload(); setSelectedId(id); setView("detail"); }} />
           ) : (
             <>
@@ -305,7 +311,7 @@ export default function App() {
             onSelect={select}
             picking={view === "add"}
             picked={picked}
-            onPick={(lat, lng) => setPicked({ lat, lng, src: "map" })}
+            onPick={(lat, lng) => { setPicked({ lat, lng, src: "map" }); if (isMobile() && snap === "peek") setSnap("half"); }}
           />
           {view === "add" && <div className="map-banner">지도를 눌러 위치를 지정하세요</div>}
         </section>
@@ -316,7 +322,9 @@ export default function App() {
         onShare={(r, intro) => { setShowRec(false); setShare({ kind: "place", r, intro }); }} />}
       {share && <ShareModal target={share} installPrompt={installPrompt} onClose={() => setShare(null)} />}
       {showAdmin && <AdminModal isAdmin={isAdmin} onClose={() => setShowAdmin(false)} onChange={setIsAdmin} onReload={reload}
-        onKakao={() => { setShowAdmin(false); setShowKakao(true); }} />}
+        onKakao={() => { setShowAdmin(false); setShowKakao(true); }}
+        onPending={() => { setShowAdmin(false); setShowPending(true); }} pendingCount={pendingCount} />}
+      {showPending && isAdmin && <Pending onClose={() => { setShowPending(false); refreshPending(); }} onChanged={() => { reload(); refreshPending(); }} />}
       {showKakao && isAdmin && <KakaoBulk items={items} onClose={() => setShowKakao(false)} onSaved={reload} />}
     </div>
   );

@@ -2,8 +2,9 @@
 import { useState } from "react";
 import { adminChangePassword, adminLogin, adminRecomputeDrive, clearAdmin } from "@/lib/data";
 
-export default function AdminModal({ isAdmin, onClose, onChange, onReload, onKakao }: {
+export default function AdminModal({ isAdmin, onClose, onChange, onReload, onKakao, onPending, pendingCount = 0 }: {
   isAdmin: boolean; onClose: () => void; onChange: (v: boolean) => void; onReload: () => void; onKakao: () => void;
+  onPending: () => void; pendingCount?: number;
 }) {
   const [pass, setPass] = useState("");
   const [next, setNext] = useState("");
@@ -43,6 +44,12 @@ export default function AdminModal({ isAdmin, onClose, onChange, onReload, onKak
         ) : (
           <div className="stack">
             <div className="admin-on">✅ 관리자 모드 사용 중 <span className="hint">(이 브라우저 탭을 닫으면 자동 로그아웃)</span></div>
+
+            <section className={`admin-tool${pendingCount ? " attention" : ""}`}>
+              <h3>🆕 등록 신청 승인 {pendingCount > 0 && <span className="count-badge">{pendingCount}</span>}</h3>
+              <p className="hint">{pendingCount ? `승인을 기다리는 신청이 ${pendingCount}건 있어요.` : "대기 중인 신청이 없어요."} 관리자 로그인 상태에서 추가한 가게는 바로 공개돼요.</p>
+              <div className="row"><button className="btn primary" onClick={onPending}>승인 화면 열기</button></div>
+            </section>
 
             <section className="admin-tool">
               <h3>⭐ 카카오맵 평점 일괄 입력</h3>

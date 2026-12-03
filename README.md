@@ -23,7 +23,7 @@
 2. **SQL Editor**에서 순서대로 실행
    1. `supabase/schema.sql` — 테이블, RLS, 집계 뷰, 리뷰 작성/삭제 함수
    2. `supabase/seed.sql` — 초기 맛집 22곳
-   3. `supabase/migrations/002_drive_kakao_admin.sql`, `003_photos.sql`, `004_review_photos.sql` — 이동시간·카카오 평점 컬럼, 관리자 함수 (파일 상단 주석대로 관리자 비밀번호 설정)
+   3. `supabase/migrations/002_drive_kakao_admin.sql`, `003_photos.sql`, `004_review_photos.sql`, `005_approval.sql` — 이동시간·카카오 평점 컬럼, 관리자 함수 (파일 상단 주석대로 관리자 비밀번호 설정)
 3. **Project Settings → API**에서 `Project URL`, `anon public` 키 복사
 
 ## 2. 로컬 실행
@@ -71,6 +71,9 @@ git push -u origin main
 - 유입 경로는 링크의 `?from=share|qr|poster|pwa` 로 구분됩니다(Vercel Analytics 등을 붙이면 집계 가능)
 
 ## 관리자
+
+- **맛집 등록 승인제**: 일반 사용자가 추가한 가게는 ‘승인 대기’로 저장되어 지도에 보이지 않습니다. 관리자 메뉴 → **등록 신청 승인**에서 승인(공개) 또는 거절(삭제)합니다.
+  대기 건수는 관리자 버튼에 숫자로 표시됩니다. 관리자 로그인 상태에서 추가한 가게는 바로 공개됩니다. 스팸 방지로 시간당 대기 신청은 10건까지 받습니다.
 
 - 화면 맨 아래 **관리자** → 비밀번호 입력. 로그인 상태는 브라우저 탭을 닫으면 풀립니다.
 - 로그인하면 리뷰마다 **수정/삭제**, 가게 상세에 **가게 정보 수정**(카카오 평점·주소·좌표 등)과 **가게 삭제**가 나타납니다.

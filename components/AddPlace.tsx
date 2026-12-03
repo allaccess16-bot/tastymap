@@ -41,9 +41,12 @@ export default function AddPlace(props: {
   setPicked: (p: Picked | null) => void;
   onCancel: () => void;
   onDone: (id: string) => void;
+  isAdmin?: boolean;
+  onPickOnMap?: () => void;
   existingNames?: string[];
 }) {
-  const { picked, setPicked, onCancel, onDone, existingNames = [] } = props;
+  const { picked, setPicked, onCancel, onDone, existingNames = [], isAdmin = false, onPickOnMap } = props;
+  const [submitted, setSubmitted] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [category, setCategory] = useState<string>("한식");
   const [address, setAddress] = useState("");
@@ -141,7 +144,7 @@ export default function AddPlace(props: {
     if (!lunch && !dinner) return setErr("점심/저녁 중 하나 이상 선택해 주세요.");
     setBusy(true);
     try {
-      const id = await addRestaurant({
+      const res = await addRestaurant({
         name: name.trim(), category, subcategory: subcategory.trim() || null, area: nearestArea(picked.lat, picked.lng),
         address: address.trim() || null, address_detail: addressDetail.trim() || null, jibun_address: jibun.trim() || null,
         address_note: null, hours: hours.trim() || null, phone: phone.trim() || null, parking: parking.trim() || null,
@@ -154,7 +157,8 @@ export default function AddPlace(props: {
         created_by: by.trim().slice(0, 20) || "익명",
       });
       setPicked(null);
-      onDone(id);
+      if (res.status === "approved") onDone(res.id);
+      else setSubmitted(name.trim());
     } catch (e: any) {
       setErr(e.message);
     } finally {
@@ -162,10 +166,22 @@ export default function AddPlace(props: {
     }
   };
 
+  if (submitted) return (
+    <div className="form add submitted">
+      <div className="submitted-icon">📨</div>
+      <h2>등록 신청 완료!</h2>
+      <p><b>{submitted}</b>을(를) 보내주셔서 고마워요.<br />관리자가 확인한 뒤 지도에 표시돼요.</p>
+      <div className="row">
+        <button type="button" className="btn" onClick={onCancel}>목록으로</button>
+        <button type="button" className="btn accent" onClick={() => { setSubmitted(null); setName(""); setAddress(""); setJibun(""); setAddressDetail(""); setPhone(""); setSubcategory(""); setSignature(""); setDescription(""); setTags(""); setKakaoUrl(null); }}>하나 더 추가</button>
+      </div>
+    </div>
+  );
+
   return (
     <form className="form add" onSubmit={submit}>
       <button type="button" className="back" onClick={onCancel}>← 취소</button>
-      <div className="form-title"><h2>맛집 추가</h2></div>
+      <div className="form-title"><h2>맛집 추가</h2>{!isAdmin && <span className="pill pending-pill">관리자 승인 후 공개</span>}</div>
 
       <section className="finder">
         {nameSearch && (
@@ -207,6 +223,7 @@ export default function AddPlace(props: {
         {picked
           ? <>📍 위치 지정됨 · HQ에서 {formatKm(dist!)} {dist! > RADIUS_KM && <b className="err">(반경 밖)</b>} <span className="muted">{locMsg || "— 지도를 다시 누르면 변경"}</span></>
           : <>👉 위에서 검색하거나 지도에서 식당 위치를 눌러주세요</>}
+        {onPickOnMap && <button type="button" className="btn sm pick-map-btn" onClick={onPickOnMap}>🗺️ 지도에서 {picked ? "위치 다시 고르기" : "직접 고르기"}</button>}
       </div>
 
       <label>상호명*<input required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} /></label>
@@ -251,7 +268,7 @@ export default function AddPlace(props: {
       </div>
       <label>등록자<input maxLength={20} value={by} onChange={(e) => setBy(e.target.value)} placeholder="닉네임" /></label>
       {err && <p className="err">{err}</p>}
-      <button className="btn accent wide" disabled={busy}>{busy ? "등록 중…" : "등록하기"}</button>
+      <button className="btn accent wide" disabled={busy}>{busy ? "등록 중…" : isAdmin ? "등록하기 (관리자 · 바로 공개)" : "등록 신청하기"}</button>
     </form>
   );
 }
