@@ -42,13 +42,15 @@ git push -u origin main
 ```
 
 1. [vercel.com/new](https://vercel.com/new) → GitHub 저장소 Import (Framework: Next.js 자동 인식)
-2. Environment Variables에 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (선택: `NEXT_PUBLIC_KAKAO_JS_KEY`) 입력
+2. Environment Variables에 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (선택: `KAKAO_REST_KEY` — 가게 이름 검색·이동시간 예측) 입력
 3. Deploy → 이후 `main`에 push하면 자동 배포
 
-### (선택) 카카오 장소검색
-맛집 추가 시 상호명으로 검색해 **정확한 좌표**를 넣으려면 [Kakao Developers](https://developers.kakao.com)에서 앱 생성 →
-JavaScript 키 발급 → 플랫폼 > Web에 Vercel 도메인(및 `http://localhost:3000`) 등록 → `NEXT_PUBLIC_KAKAO_JS_KEY` 설정.
-카카오 검색으로 지정한 위치는 `location_verified = true`로 저장됩니다.
+### 맛집 추가 시 주소 자동 입력
+- **📮 주소 검색 (키 불필요)**: 카카오 우편번호 서비스로 도로명·건물명을 찾아 누르면 도로명·지번·건물명이 채워지고, 주소 근처로 지도 핀이 자동으로 찍힙니다.
+- **🔎 가게 이름으로 찾기 (카카오 REST 키 필요)**: Vercel 환경변수 `KAKAO_REST_KEY`(서버 전용)를 넣으면 나타납니다.
+  [Kakao Developers](https://developers.kakao.com) → 앱 생성 → 앱 키의 **REST API 키**. 결과를 고르면 상호·도로명/지번·전화·정확한 좌표·음식 종류·카카오맵 링크가 자동 입력됩니다
+  (카카오 공식 로컬 API 사용, HQ 반경 10km 검색). 같은 키로 주소→정확 좌표, 이동시간 카카오 예측도 켜집니다.
+- 이름이 비슷한 가게가 이미 있으면 중복 경고를 보여줍니다.
 
 ## 대표 음식사진
 

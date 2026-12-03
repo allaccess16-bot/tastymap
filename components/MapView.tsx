@@ -79,6 +79,17 @@ function FlyTo({ target }: { target: Restaurant | null }) {
   return null;
 }
 
+/** 검색으로 위치가 정해지면 그 지점으로 이동 (지도 클릭으로 정한 경우는 그대로) */
+function FlyToPicked({ picked }: { picked: { lat: number; lng: number; src?: string } | null }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!picked || picked.src === "map") return;
+    const z = Math.max(map.getZoom(), 16);
+    map.flyTo(offsetCenter(map, [picked.lat, picked.lng], z), z, { duration: 0.7 });
+  }, [picked, map]);
+  return null;
+}
+
 function ClickPicker({ onPick }: { onPick?: (lat: number, lng: number) => void }) {
   useMapEvents({ click: (e) => onPick?.(e.latlng.lat, e.latlng.lng) });
   return null;
@@ -150,7 +161,7 @@ export default function MapView(props: {
   selected: Restaurant | null;
   onSelect: (r: Restaurant) => void;
   picking: boolean;
-  picked: { lat: number; lng: number } | null;
+  picked: { lat: number; lng: number; src?: string } | null;
   onPick: (lat: number, lng: number) => void;
 }) {
   const { restaurants, numbers, guide, selected, onSelect, picking, picked, onPick } = props;
@@ -194,6 +205,7 @@ export default function MapView(props: {
       {picked && <CircleMarker center={[picked.lat, picked.lng]} radius={11} pathOptions={{ color: "#ff5d5d", weight: 4, fillOpacity: 0.3 }} />}
       <Init />
       <FlyTo target={selected} />
+      <FlyToPicked picked={picked} />
       <HqCompass />
       {picking && <ClickPicker onPick={onPick} />}
     </MapContainer>

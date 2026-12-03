@@ -1,27 +1,30 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { addRestaurant } from "@/lib/data";
-import { AREAS, CATEGORIES, HQ, PRICES, RADIUS_KM, catMeta, type AreaKey } from "@/lib/config";
+import { AREAS, CATEGORIES, PRICES, RADIUS_KM, catMeta, type AreaKey } from "@/lib/config";
 import { distanceKm, formatKm, fromHq } from "@/lib/geo";
 
-const KAKAO_KEY = process.env.NEXT_PUBLIC_KAKAO_JS_KEY;
+type Place = { name: string; road: string | null; jibun: string | null; phone: string | null; lat: number; lng: number;
+  category: string; sub: string; kakaoCategory: string; placeUrl: string | null };
 
-type KakaoPlace = { place_name: string; road_address_name: string; address_name: string; x: string; y: string; category_name: string; phone?: string };
+export type Picked = { lat: number; lng: number; src: "map" | "kakao" | "addr" };
 
-export type Picked = { lat: number; lng: number; src: "map" | "kakao" };
+declare global { interface Window { daum: any; kakao: any } }
 
-declare global { interface Window { kakao: any } }
-
-function loadKakao(): Promise<any> {
+/** 카카오 우편번호 서비스 — 키 없이 무료로 쓰는 도로명 주소 검색 (2026.12부터 t1.kakaocdn.net 주소 사용) */
+function loadPostcode(): Promise<any> {
+  const lib = () => (window.kakao?.Postcode ? window.kakao : window.daum?.Postcode ? window.daum : null);
   return new Promise((resolve, reject) => {
-    if (window.kakao?.maps?.services) return resolve(window.kakao);
+    if (lib()) return resolve(lib());
     const s = document.createElement("script");
-    s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_KEY}&libraries=services&autoload=false`;
-    s.onload = () => window.kakao.maps.load(() => resolve(window.kakao));
-    s.onerror = () => reject(new Error("카카오 SDK 로드 실패 (도메인 등록 확인)"));
+    s.src = "https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js";
+    s.onload = () => (lib() ? resolve(lib()) : reject(new Error("주소 검색을 불러오지 못했어요")));
+    s.onerror = () => reject(new Error("주소 검색을 불러오지 못했어요"));
     document.head.appendChild(s);
   });
 }
+
+const norm = (t: string) => t.replace(/\s|점$|본점$|청라|\(.*?\)/g, "").toLowerCase();
 
 function nearestArea(lat: number, lng: number): AreaKey {
   let best: AreaKey = "etc";
@@ -38,8 +41,9 @@ export default function AddPlace(props: {
   setPicked: (p: Picked | null) => void;
   onCancel: () => void;
   onDone: (id: string) => void;
+  existingNames?: string[];
 }) {
-  const { picked, setPicked, onCancel, onDone } = props;
+  const { picked, setPicked, onCancel, onDone, existingNames = [] } = props;
   const [name, setName] = useState("");
   const [category, setCategory] = useState<string>("한식");
   const [address, setAddress] = useState("");
@@ -60,31 +64,71 @@ export default function AddPlace(props: {
   const [group, setGroup] = useState(false);
   const [by, setBy] = useState("");
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<KakaoPlace[]>([]);
+  const [results, setResults] = useState<Place[] | null>(null);
+  const [nameSearch, setNameSearch] = useState<boolean | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [kakaoUrl, setKakaoUrl] = useState<string | null>(null);
+  const [postOpen, setPostOpen] = useState(false);
+  const [locMsg, setLocMsg] = useState("");
+  const postRef = useRef<HTMLDivElement>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { try { setBy(localStorage.getItem("cnmap.nickname") ?? ""); } catch {} }, []);
+  useEffect(() => {
+    try { setBy(localStorage.getItem("cnmap.nickname") ?? ""); } catch {}
+    fetch("/api/places?status=1").then((r) => r.json()).then((j) => setNameSearch(!!j.nameSearch)).catch(() => setNameSearch(false));
+  }, []);
+
+  const dup = name.trim().length >= 2 && existingNames.some((n) => norm(n) === norm(name) || norm(n).includes(norm(name)) && norm(name).length >= 3);
 
   const search = async () => {
-    setErr("");
+    if (!query.trim()) return;
+    setErr(""); setSearching(true);
     try {
-      const kakao = await loadKakao();
-      const ps = new kakao.maps.services.Places();
-      ps.keywordSearch(query, (data: KakaoPlace[], status: string) => {
-        if (status === kakao.maps.services.Status.OK) setResults(data.slice(0, 8));
-        else { setResults([]); setErr("검색 결과가 없습니다."); }
-      }, { location: new kakao.maps.LatLng(HQ.lat, HQ.lng), radius: RADIUS_KM * 1000 });
-    } catch (e: any) { setErr(e.message); }
+      const j = await (await fetch(`/api/places?q=${encodeURIComponent(query.trim())}`)).json();
+      setResults(j.places ?? []);
+      if (j.error) setErr(j.error);
+    } catch { setErr("검색에 실패했어요"); } finally { setSearching(false); }
   };
 
-  const choose = (p: KakaoPlace) => {
-    setName(p.place_name);
-    setAddress(p.road_address_name || "");
-    setJibun(p.address_name || "");
+  const choosePlace = (p: Place) => {
+    setName(p.name);
+    setAddress(p.road ?? ""); setJibun(p.jibun ?? ""); setAddressDetail("");
     if (p.phone) setPhone(p.phone);
-    setPicked({ lat: Number(p.y), lng: Number(p.x), src: "kakao" });
-    setResults([]);
+    if ((CATEGORIES as readonly string[]).includes(p.category)) setCategory(p.category);
+    setSubcategory(p.sub.slice(0, 30));
+    setKakaoUrl(p.placeUrl);
+    setPicked({ lat: p.lat, lng: p.lng, src: "kakao" });
+    setLocMsg("카카오 장소 좌표로 위치를 지정했어요.");
+    setResults(null); setQuery("");
+  };
+
+  const geocode = async (addr: string) => {
+    try {
+      const r = await fetch(`/api/places?addr=${encodeURIComponent(addr)}`);
+      if (!r.ok) throw new Error();
+      const j = await r.json();
+      setPicked({ lat: j.lat, lng: j.lng, src: j.precise ? "kakao" : "addr" });
+      setLocMsg(j.precise ? "주소 좌표로 위치를 지정했어요." : "주소 근처로 핀을 찍었어요. 실제 위치와 다르면 지도를 눌러 옮겨주세요.");
+    } catch { setLocMsg("주소로 위치를 찾지 못했어요. 지도를 눌러 위치를 지정해 주세요."); }
+  };
+
+  const openPostcode = async () => {
+    setErr(""); setPostOpen(true);
+    try {
+      const daum = await loadPostcode();
+      new daum.Postcode({
+        width: "100%", height: "100%", animation: true,
+        oncomplete: (d: any) => {
+          const road = d.roadAddress || d.autoRoadAddress || "";
+          setAddress(road);
+          setJibun(d.jibunAddress || d.autoJibunAddress || "");
+          if (d.buildingName) setAddressDetail(d.buildingName);
+          setPostOpen(false);
+          if (road) geocode(road);
+        },
+      }).embed(postRef.current, { q: address || "", autoClose: true });
+    } catch (e: any) { setErr(e.message); setPostOpen(false); }
   };
 
   const dist = picked ? fromHq(picked.lat, picked.lng) : null;
@@ -106,6 +150,7 @@ export default function AddPlace(props: {
         description: description.trim() || null,
         tags: tags.split(/[,#\s]+/).map((t) => t.trim()).filter(Boolean).slice(0, 10),
         has_private_room: room, good_for_vip: vip, good_for_group: group, location_verified: picked.src === "kakao",
+        kakao_place_url: kakaoUrl,
         created_by: by.trim().slice(0, 20) || "익명",
       });
       setPicked(null);
@@ -122,35 +167,50 @@ export default function AddPlace(props: {
       <button type="button" className="back" onClick={onCancel}>← 취소</button>
       <div className="form-title"><h2>맛집 추가</h2></div>
 
-      {KAKAO_KEY && (
-        <div className="kakao-search">
-          <div className="row">
-            <input placeholder="카카오 장소 검색 (예: 청라 스시)" value={query} onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); search(); } }} />
-            <button type="button" onClick={search}>검색</button>
-          </div>
-          {results.length > 0 && (
-            <ul className="kakao-results">
-              {results.map((p) => (
-                <li key={p.x + p.y + p.place_name}>
-                  <button type="button" onClick={() => choose(p)}>
-                    <strong>{p.place_name}</strong>
-                    <span className="muted small">{p.road_address_name || p.address_name} · {p.category_name.split(" > ").slice(-1)[0]}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+      <section className="finder">
+        {nameSearch && (
+          <>
+            <div className="finder-title">🔎 가게 이름으로 찾기 <span className="muted small">— 고르면 주소·전화·위치가 자동 입력돼요</span></div>
+            <div className="row">
+              <input placeholder="예: 청라 스시, 강선생 냉면" value={query} onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); search(); } }} />
+              <button type="button" className="btn primary" onClick={search} disabled={searching}>{searching ? "찾는 중" : "검색"}</button>
+            </div>
+            {results && (
+              <ul className="kakao-results">
+                {results.length === 0 && <li className="muted small pad-sm">HQ 반경 10km 안에서 찾지 못했어요. 아래 주소 검색을 써보세요.</li>}
+                {results.map((p) => (
+                  <li key={`${p.lat},${p.lng},${p.name}`}>
+                    <button type="button" onClick={() => choosePlace(p)}>
+                      <strong>{p.name}</strong>
+                      <span className="muted small">{p.road || p.jibun} · {p.kakaoCategory.split(" > ").slice(1).join(" > ")}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+        <div className="finder-row">
+          <button type="button" className="btn" onClick={openPostcode}>📮 주소 검색으로 입력</button>
+          <span className="hint">도로명·건물명으로 찾아 누르면 주소가 바로 들어가요</span>
         </div>
-      )}
+        {postOpen && (
+          <div className="postcode">
+            <div className="postcode-bar"><b>주소 검색</b><button type="button" className="link" onClick={() => setPostOpen(false)}>닫기</button></div>
+            <div ref={postRef} className="postcode-frame" />
+          </div>
+        )}
+      </section>
 
       <div className={`pick-hint${picked ? " done" : ""}`}>
         {picked
-          ? <>📍 위치 지정됨 · HQ에서 {formatKm(dist!)} {dist! > RADIUS_KM && <b className="err">(반경 밖)</b>} <span className="muted">— 지도를 다시 클릭하면 변경</span></>
-          : <>👉 오른쪽 지도에서 식당 위치를 클릭하세요{KAKAO_KEY ? " (또는 위에서 검색)" : ""}</>}
+          ? <>📍 위치 지정됨 · HQ에서 {formatKm(dist!)} {dist! > RADIUS_KM && <b className="err">(반경 밖)</b>} <span className="muted">{locMsg || "— 지도를 다시 누르면 변경"}</span></>
+          : <>👉 위에서 검색하거나 지도에서 식당 위치를 눌러주세요</>}
       </div>
 
       <label>상호명*<input required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} /></label>
+      {dup && <p className="warn-line">⚠️ 비슷한 이름의 가게가 이미 있어요. 목록에서 먼저 확인해 주세요.</p>}
       <div className="row">
         <label>음식 종류*
           <select value={category} onChange={(e) => setCategory(e.target.value)}>{CATEGORIES.map((c) => <option key={c} value={c}>{catMeta(c).emoji} {c}</option>)}</select>

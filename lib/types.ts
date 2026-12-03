@@ -56,6 +56,7 @@ export type Review = {
 type Computed = "drive_min" | "drive_km" | "drive_source" | "drive_updated_at" | "kakao_rating" | "kakao_review_count" | "kakao_place_url" | "kakao_checked_at" | "photo_url" | "photo_thumb_url" | "photo_by";
 export type NewRestaurant = Omit<Restaurant, "id" | "source" | "created_at" | "avg_rating" | "review_count" | "vip_votes" | "created_by" | Computed> & {
   created_by: string;
+  kakao_place_url?: string | null;
 };
 
 export type NewReview = Omit<Review, "id" | "created_at"> & { password: string };

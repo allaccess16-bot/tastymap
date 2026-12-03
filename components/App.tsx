@@ -194,7 +194,7 @@ export default function App() {
               onSaved={async () => { await reload(); setView("detail"); }}
               onDeleted={async () => { await reload(); back(); }} />
           ) : view === "add" ? (
-            <AddPlace picked={picked} setPicked={setPicked} onCancel={() => { setView("list"); setPicked(null); }}
+            <AddPlace picked={picked} setPicked={setPicked} existingNames={items.map((r) => r.name)} onCancel={() => { setView("list"); setPicked(null); }}
               onDone={async (id) => { await reload(); setSelectedId(id); setView("detail"); }} />
           ) : (
             <>
