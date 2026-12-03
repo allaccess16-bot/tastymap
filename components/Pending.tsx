@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { adminDecideRestaurant, adminListPending } from "@/lib/data";
+import { adminDecideRestaurant, adminListPending, adminRecomputeDrive } from "@/lib/data";
 import { catMeta, priceOf } from "@/lib/config";
 import { formatKm, fromHq } from "@/lib/geo";
 import type { Restaurant } from "@/lib/types";
@@ -17,7 +17,12 @@ export default function Pending({ onClose, onChanged }: { onClose: () => void; o
   const decide = async (r: Restaurant, approve: boolean) => {
     if (!approve && !confirm(`'${r.name}' 신청을 거절할까요? (삭제됩니다)`)) return;
     setBusy(r.id); setErr("");
-    try { await adminDecideRestaurant(r.id, approve); setList((l) => (l ?? []).filter((x) => x.id !== r.id)); onChanged(); }
+    try {
+      await adminDecideRestaurant(r.id, approve);
+      setList((l) => (l ?? []).filter((x) => x.id !== r.id));
+      if (approve) await adminRecomputeDrive(true).catch(() => {}); // 승인 즉시 점심 차량 시간 계산
+      onChanged();
+    }
     catch (e: any) { setErr(e.message); } finally { setBusy(null); }
   };
 

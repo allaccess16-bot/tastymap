@@ -1,7 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { adminListPending, getAdminPass, isDemo, listRestaurants } from "@/lib/data";
+import { adminListPending, adminRecomputeDrive, getAdminPass, isDemo, listRestaurants } from "@/lib/data";
 import { AREAS, CATEGORIES, MAKER, PRICES, catMeta, priceOf, type AreaKey } from "@/lib/config";
 import { formatKm, fromHq } from "@/lib/geo";
 import type { Restaurant } from "@/lib/types";
@@ -93,7 +93,7 @@ export default function App() {
     setSnap(order.reduce((best, k) => (Math.abs(t[k] - top) < Math.abs(t[best] - top) ? k : best), "half" as (typeof order)[number]));
   };
   const onPanelScroll = (e: React.UIEvent<HTMLElement>) => {
-    if (isMobile() && snap !== "full" && view === "list" && e.currentTarget.scrollTop > 30) setSnap("full");
+    if (isMobile() && snap !== "full" && (view === "list" || view === "detail") && e.currentTarget.scrollTop > 30) setSnap("full");
   };
   const [installPrompt, setInstallPrompt] = useState<any>(null);
 
@@ -125,7 +125,7 @@ export default function App() {
   const filtered = useMemo(() => {
     const kw = q.trim().toLowerCase();
     const list = items.filter((r) => {
-      if (kw && ![r.name, r.signature, r.address, r.category, r.subcategory, ...(r.tags ?? [])].join(" ").toLowerCase().includes(kw)) return false;
+      if (kw && ![r.name, r.signature, r.address, r.address_detail, r.jibun_address, r.category, r.subcategory, r.description, ...(r.tags ?? [])].join(" ").toLowerCase().includes(kw)) return false;
       if (area && r.area !== area) return false;
       if (cats.length && !cats.includes(r.category)) return false;
       if (prices.length && !prices.includes(r.price_level ?? 0)) return false;
@@ -201,7 +201,10 @@ export default function App() {
           ) : view === "add" ? (
             <AddPlace picked={picked} setPicked={setPicked} existingNames={items.map((r) => r.name)} isAdmin={isAdmin}
               onPickOnMap={isMobile() ? () => setSnap("peek") : undefined} onCancel={() => { setView("list"); setPicked(null); }}
-              onDone={async (id) => { await reload(); setSelectedId(id); setView("detail"); }} />
+              onDone={async (id) => {
+                if (isAdmin) await adminRecomputeDrive(true).catch(() => {}); // 관리자 등록 → 점심 차량 시간 바로 계산
+                await reload(); setSelectedId(id); setView("detail");
+              }} />
           ) : (
             <>
               <button className="rec-cta" onClick={() => setShowRec(true)}>
