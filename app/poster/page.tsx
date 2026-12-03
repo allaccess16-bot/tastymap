@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { listRestaurants } from "@/lib/data";
-import { MAKER, MAX_RATING, catMeta, priceOf } from "@/lib/config";
+import { MAX_RATING, catMeta, priceOf } from "@/lib/config";
 import { appLink, placeLink } from "@/lib/site";
 import { splitAddress } from "@/lib/addr";
 import type { Restaurant } from "@/lib/types";
@@ -89,7 +89,6 @@ export default function Poster() {
             </div>
           </section>
 
-          <footer className="pr-foot">{MAKER}</footer>
         </article>
       ) : (
       <article className="poster" style={{ ["--z" as any]: zoom }}>
@@ -134,7 +133,6 @@ export default function Poster() {
             </div>
           </section>
   
-          <footer className="poster-foot">{MAKER}</footer>
         </article>
       )}
     </div>
