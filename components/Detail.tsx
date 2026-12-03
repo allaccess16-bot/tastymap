@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { addReview, adminDeleteReview, adminUpdateReview, deleteReview, isDemo, listReviews, setPhotoIfEmpty, uploadPhoto } from "@/lib/data";
+import { createPortal } from "react-dom";
+import { addReview, adminClearReviewPhoto, adminDeleteReview, adminUpdateReview, deleteReview, isDemo, listReviews, setPhotoIfEmpty, uploadPhoto } from "@/lib/data";
 import { AREAS, MAX_RATING, PURPOSES, catMeta, priceOf } from "@/lib/config";
 import { formatKm, fromHq } from "@/lib/geo";
 import { splitAddress } from "@/lib/addr";
@@ -90,6 +91,17 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onSh
   const [editing, setEditing] = useState<string | null>(null);
   const drive = useDrive(r);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [rvFile, setRvFile] = useState<File | null>(null);
+  const [rvPreview, setRvPreview] = useState<string | null>(null);
+  const [lightbox, setLightbox] = useState<string | null>(null);
+  const pickReviewPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]; e.target.value = "";
+    if (!f) return;
+    if (!f.type.startsWith("image/")) return setMsg({ kind: "err", text: "이미지 파일만 올릴 수 있어요." });
+    if (rvPreview) URL.revokeObjectURL(rvPreview);
+    setRvFile(f); setRvPreview(URL.createObjectURL(f));
+  };
+  const clearReviewPhoto = () => { if (rvPreview) URL.revokeObjectURL(rvPreview); setRvFile(null); setRvPreview(null); };
   const [photoMsg, setPhotoMsg] = useState("");
 
   const onPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -127,9 +139,11 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onSh
     setBusy(true);
     setMsg(null);
     try {
-      await addReview({ restaurant_id: r.id, nickname: nickname.trim(), rating, comment: comment.trim(), visit_purpose: purpose || null, password });
+      const photo = rvFile ? await uploadPhoto(rvFile) : null;
+      await addReview({ restaurant_id: r.id, nickname: nickname.trim(), rating, comment: comment.trim(), visit_purpose: purpose || null, password,
+        photo_url: photo?.url ?? null, photo_thumb_url: photo?.thumb ?? null });
       try { localStorage.setItem(NICK_KEY, nickname.trim()); } catch {}
-      setRating(0); setComment(""); setPurpose(""); setPassword("");
+      setRating(0); setComment(""); setPurpose(""); setPassword(""); clearReviewPhoto();
       setMsg({ kind: "ok", text: "리뷰가 등록되었어요. 고마워요!" });
       load();
       onChanged();
@@ -181,7 +195,7 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onSh
 
       {r.photo_url && (
         <figure className="hero-photo">
-          <img src={r.photo_url} alt={`${r.name} 대표사진`} loading="lazy" />
+          <img src={r.photo_url} alt={`${r.name} 대표사진`} loading="lazy" onClick={() => setLightbox(r.photo_url)} />
           {r.photo_by && <figcaption>📷 {r.photo_by}</figcaption>}
         </figure>
       )}
@@ -307,9 +321,24 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onSh
             </select>
           </div>
           <textarea required maxLength={500} rows={3} placeholder="맛, 양, 분위기, 룸·주차, 접대 적합도 등을 자유롭게 남겨주세요" value={comment} onChange={(e) => setComment(e.target.value)} />
+          {!isDemo && (
+            <div className="rv-photo-pick">
+              {rvPreview ? (
+                <span className="rv-photo-preview">
+                  <img src={rvPreview} alt="첨부할 사진" />
+                  <button type="button" onClick={clearReviewPhoto} aria-label="사진 빼기">✕</button>
+                </span>
+              ) : (
+                <label className="btn sm">
+                  <input type="file" accept="image/*" hidden onChange={pickReviewPhoto} />📷 사진 첨부
+                </label>
+              )}
+              <span className="hint">{rvPreview ? "등록할 때 함께 올라가요" : "음식 사진 1장 (선택)"}{!r.photo_url ? " · 첫 사진은 가게 대표사진이 돼요" : ""}</span>
+            </div>
+          )}
           <div className="row">
             <input type="password" minLength={4} maxLength={30} placeholder="삭제용 비밀번호 (4자+)" value={password} onChange={(e) => setPassword(e.target.value)} />
-            <button className="btn accent" disabled={busy}>{busy ? "등록 중…" : "등록"}</button>
+            <button className="btn accent" disabled={busy}>{busy ? (rvFile ? "사진 올리는 중…" : "등록 중…") : "등록"}</button>
           </div>
           {msg && <p className={msg.kind === "ok" ? "ok" : "err"}>{msg.text}</p>}
         </form>
@@ -337,6 +366,17 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onSh
                       </span>
                     </div>
                     <p>{v.comment}</p>
+                    {v.photo_thumb_url && v.photo_url && (
+                      <div className="rv-photo">
+                        <button type="button" onClick={() => setLightbox(v.photo_url!)} aria-label="사진 크게 보기">
+                          <img src={v.photo_thumb_url} alt={`${v.nickname}님 사진`} loading="lazy" />
+                        </button>
+                        {isAdmin && <button className="link small" onClick={async () => {
+                          if (!confirm("이 리뷰의 사진만 내릴까요?")) return;
+                          try { await adminClearReviewPhoto(v.id); load(); } catch (e: any) { alert(e.message); }
+                        }}>사진 내리기</button>}
+                      </div>
+                    )}
                   </>
                 )}
               </li>
@@ -344,6 +384,12 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onSh
           </ul>
         )}
       </section>
+      {lightbox && createPortal(
+        <div className="lightbox" onClick={() => setLightbox(null)} role="dialog" aria-label="사진">
+          <img src={lightbox} alt="" />
+          <button className="modal-x" aria-label="닫기">✕</button>
+        </div>, document.body
+      )}
     </div>
   );
 }

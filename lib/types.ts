@@ -48,6 +48,8 @@ export type Review = {
   rating: number;
   comment: string;
   visit_purpose: string | null;
+  photo_url?: string | null;
+  photo_thumb_url?: string | null;
   created_at: string;
 };
 

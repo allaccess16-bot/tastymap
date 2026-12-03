@@ -11,7 +11,7 @@ const sb: SupabaseClient | null = url && key ? createClient(url, key) : null;
 /** Supabase 미설정 시 브라우저 localStorage 로 동작하는 데모 모드 */
 export const isDemo = !sb;
 
-const REVIEW_COLS = "id, restaurant_id, nickname, rating, comment, visit_purpose, created_at";
+const REVIEW_COLS = "id, restaurant_id, nickname, rating, comment, visit_purpose, photo_url, photo_thumb_url, created_at";
 const LS_REVIEWS = "cnmap.demo.reviews";
 const LS_PLACES = "cnmap.demo.places";
 
@@ -84,9 +84,10 @@ export async function addReview(r: NewReview): Promise<void> {
     lsSet(LS_REVIEWS, all);
     return;
   }
-  const { error } = await sb.rpc("add_review", {
+  const { error } = await sb.rpc("add_review2", {
     p_restaurant_id: r.restaurant_id, p_nickname: r.nickname, p_rating: r.rating,
     p_comment: r.comment, p_visit_purpose: r.visit_purpose ?? "", p_password: r.password,
+    p_photo_url: r.photo_url ?? "", p_photo_thumb: r.photo_thumb_url ?? "",
   });
   if (error) throw new Error(error.message);
 }
@@ -148,6 +149,7 @@ export const adminChangePassword = async (next: string) => {
   await adminRpc("admin_change_password", { p_new: next });
   try { sessionStorage.setItem(ADMIN_KEY, next); } catch {}
 };
+export const adminClearReviewPhoto = (id: string) => adminRpc("admin_clear_review_photo", { p_id: id });
 export const adminDeleteReview = (id: string) => adminRpc("admin_delete_review", { p_id: id });
 export const adminUpdateReview = (id: string, v: { rating: number; comment: string; nickname: string; visit_purpose: string | null }) =>
   adminRpc("admin_update_review", { p_id: id, p_rating: v.rating, p_comment: v.comment, p_nickname: v.nickname, p_visit_purpose: v.visit_purpose ?? "" });

@@ -10,6 +10,7 @@ import AddPlace, { type Picked } from "./AddPlace";
 import EditPlace from "./EditPlace";
 import Recommend from "./Recommend";
 import AdminModal from "./Admin";
+import KakaoBulk from "./KakaoBulk";
 import ShareModal from "./ShareModal";
 import type { ShareTarget } from "@/lib/share";
 import { Score } from "./Stars";
@@ -48,6 +49,7 @@ export default function App() {
   const [showRec, setShowRec] = useState(false);
   const [showAdmin, setShowAdmin] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [showKakao, setShowKakao] = useState(false);
   const [share, setShare] = useState<ShareTarget | null>(null);
   /* 모바일 바텀시트: peek(지도 크게) · half · full(목록 크게) */
   const [snap, setSnap] = useState<"peek" | "half" | "full">("half");
@@ -313,7 +315,9 @@ export default function App() {
       {showRec && <Recommend items={items} onClose={() => setShowRec(false)} onOpen={select}
         onShare={(r, intro) => { setShowRec(false); setShare({ kind: "place", r, intro }); }} />}
       {share && <ShareModal target={share} installPrompt={installPrompt} onClose={() => setShare(null)} />}
-      {showAdmin && <AdminModal isAdmin={isAdmin} onClose={() => setShowAdmin(false)} onChange={setIsAdmin} onReload={reload} />}
+      {showAdmin && <AdminModal isAdmin={isAdmin} onClose={() => setShowAdmin(false)} onChange={setIsAdmin} onReload={reload}
+        onKakao={() => { setShowAdmin(false); setShowKakao(true); }} />}
+      {showKakao && isAdmin && <KakaoBulk items={items} onClose={() => setShowKakao(false)} onSaved={reload} />}
     </div>
   );
 }

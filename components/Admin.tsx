@@ -2,8 +2,8 @@
 import { useState } from "react";
 import { adminChangePassword, adminLogin, adminRecomputeDrive, clearAdmin } from "@/lib/data";
 
-export default function AdminModal({ isAdmin, onClose, onChange, onReload }: {
-  isAdmin: boolean; onClose: () => void; onChange: (v: boolean) => void; onReload: () => void;
+export default function AdminModal({ isAdmin, onClose, onChange, onReload, onKakao }: {
+  isAdmin: boolean; onClose: () => void; onChange: (v: boolean) => void; onReload: () => void; onKakao: () => void;
 }) {
   const [pass, setPass] = useState("");
   const [next, setNext] = useState("");
@@ -43,6 +43,12 @@ export default function AdminModal({ isAdmin, onClose, onChange, onReload }: {
         ) : (
           <div className="stack">
             <div className="admin-on">✅ 관리자 모드 사용 중 <span className="hint">(이 브라우저 탭을 닫으면 자동 로그아웃)</span></div>
+
+            <section className="admin-tool">
+              <h3>⭐ 카카오맵 평점 일괄 입력</h3>
+              <p className="hint">가게별로 카카오맵을 열어 현재 평점·리뷰 수를 확인하고 한 화면에서 옮겨 적어요.</p>
+              <div className="row"><button className="btn primary" onClick={onKakao}>입력 화면 열기</button></div>
+            </section>
 
             <section className="admin-tool">
               <h3>🚗 점심시간 차량 이동시간 다시 계산</h3>
