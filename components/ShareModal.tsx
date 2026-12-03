@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { copyText, shareMessage, shareUrl, type ShareTarget } from "@/lib/share";
 import { catMeta } from "@/lib/config";
+import { track } from "@/lib/track";
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
@@ -18,6 +19,7 @@ export default function ShareModal({ target, onClose, installPrompt }: {
   const [isIOS, setIsIOS] = useState(false);
   const [standalone, setStandalone] = useState(false);
 
+  useEffect(() => { track("share", target.kind === "place" ? target.r.id : undefined); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     QRCode.toDataURL(qrLink, { width: 640, margin: 2, errorCorrectionLevel: "M", color: { dark: "#26211d", light: "#ffffff" } }).then(setQr);
     setCanShare(typeof navigator !== "undefined" && !!navigator.share);

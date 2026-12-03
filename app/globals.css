@@ -688,3 +688,67 @@ label.check { margin-top: 10px; }
 .form.submitted .row > * { flex: none; }
 .pick-map-btn { display: flex; margin-top: 8px; }
 .sheet-peek .map-banner { top: auto; bottom: calc(150px + 16px); }
+
+/* ========== 일러스트 (사진 없을 때) ========== */
+.avatar.illust { background: radial-gradient(circle at 30% 25%, #fff 0, transparent 45%), linear-gradient(140deg, color-mix(in srgb, var(--c) 14%, white), color-mix(in srgb, var(--c) 34%, white)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 22%, white); }
+.avatar.illust img { width: 76%; height: 76%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,.18)); }
+.hero-icon.illust { background: linear-gradient(140deg, color-mix(in srgb, var(--c) 14%, white), color-mix(in srgb, var(--c) 34%, white)); }
+.hero-icon.illust img { width: 74%; height: 74%; object-fit: contain; border-radius: 0; filter: drop-shadow(0 3px 4px rgba(0,0,0,.18)); }
+.hero-illust { position: relative; display: flex; align-items: center; aspect-ratio: 16 / 8; margin: 4px 0 14px; border-radius: var(--r-md); overflow: hidden; cursor: pointer;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c) 12%, #fffaf2), color-mix(in srgb, var(--c) 38%, white)); }
+.hero-illust.static { cursor: default; }
+.hero-illust.busy { opacity: .7; cursor: progress; }
+.hi-pattern { position: absolute; inset: 0; background-image: radial-gradient(color-mix(in srgb, var(--c) 30%, transparent) 1.4px, transparent 1.6px); background-size: 18px 18px; opacity: .55; -webkit-mask-image: linear-gradient(90deg, transparent, #000 55%); mask-image: linear-gradient(90deg, transparent, #000 55%); }
+.hero-illust > img { position: absolute; right: 6%; top: 50%; width: 40%; max-width: 180px; transform: translateY(-50%) rotate(-6deg); filter: drop-shadow(0 14px 18px rgba(0,0,0,.2)); transition: transform .25s; }
+.hero-illust:hover > img { transform: translateY(-52%) rotate(-2deg) scale(1.03); }
+.hi-cap { position: relative; display: grid; gap: 4px; padding: 0 44% 0 20px; }
+.hi-cap b { font-size: 17px; letter-spacing: -0.02em; }
+.hi-cap small { font-size: 12.5px; color: var(--ink-2); line-height: 1.4; }
+.hero-illust em { position: absolute; left: 12px; bottom: 10px; font-style: normal; font-size: 10.5px; font-weight: 700; color: var(--ink-2); background: rgba(255,255,255,.7); padding: 1px 8px; border-radius: 999px; }
+.pin-bubble.illust { background: radial-gradient(circle at 35% 30%, #fff, color-mix(in srgb, var(--c) 20%, white)); }
+.leaflet-container .leaflet-marker-pane .pin-bubble.illust img { width: 74% !important; height: 74% !important; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.2)); }
+.slot-emoji img { width: 64px; height: 64px; object-fit: contain; border-radius: 12px; filter: drop-shadow(0 6px 8px rgba(0,0,0,.18)); }
+
+/* ========== 방문 통계 ========== */
+.modal.stats-modal { width: min(720px, 100%); }
+.st-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.st-kpi { display: grid; gap: 2px; padding: 12px; border-radius: var(--r-md); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+.st-kpi span { font-size: 12px; font-weight: 700; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+.st-kpi b { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--ink); line-height: 1.1; }
+.st-kpi small { font-size: 11.5px; color: var(--muted); }
+.st-kpi.live { background: var(--brand-soft); box-shadow: inset 0 0 0 1px #bfe5d9; }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 0 rgba(0,145,120,.5); animation: livepulse 1.8s infinite; }
+@keyframes livepulse { 70% { box-shadow: 0 0 0 7px rgba(0,145,120,0); } 100% { box-shadow: 0 0 0 0 rgba(0,145,120,0); } }
+.st-mini { display: flex; gap: 14px; flex-wrap: wrap; margin: 10px 2px 0; font-size: 13px; color: var(--ink-2); }
+.st-mini b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.st-sec { margin-top: 18px; }
+.st-sec h3 { margin: 0 0 8px; font-size: 14.5px; }
+.st-sec-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.st-seg { margin: 0; width: 160px; }
+.st-seg button { padding: 5px; font-size: 12.5px; }
+.st-chart { position: relative; margin: 6px 0 4px; }
+.st-chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.st-grid { stroke: var(--line); stroke-width: 1; }
+.st-axis { font-size: 10.5px; fill: var(--muted); font-family: inherit; }
+.st-bar { fill: var(--brand); transition: fill .15s; }
+.st-bar.on { fill: var(--brand-d); }
+.st-chart g:focus { outline: none; }
+.st-tip { position: absolute; top: 0; transform: translate(-50%, -4px); pointer-events: none; display: grid; gap: 1px; background: var(--ink); color: #fff; font-size: 12px; padding: 6px 10px; border-radius: 8px; box-shadow: var(--shadow-md); white-space: nowrap; }
+.st-tip b { font-variant-numeric: tabular-nums; }
+.st-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.st-table th, .st-table td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+.st-table th:first-child, .st-table td:first-child { text-align: left; }
+.st-two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.st-rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.st-rank li { display: grid; grid-template-columns: 18px minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 12.5px; }
+.st-rank-no { font-weight: 800; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.st-rank-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-rank-bar { height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+.st-rank-bar i { display: block; height: 100%; background: var(--brand); border-radius: 0 4px 4px 0; }
+.st-rank-n { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+@media (max-width: 600px) {
+  .st-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st-two { grid-template-columns: 1fr; }
+  .st-kpi b { font-size: 24px; }
+}
+.credit { font-size: 10px; opacity: .8; }

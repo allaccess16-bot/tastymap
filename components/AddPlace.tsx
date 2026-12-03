@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { addRestaurant } from "@/lib/data";
 import { AREAS, CATEGORIES, PRICES, RADIUS_KM, catMeta, type AreaKey } from "@/lib/config";
 import { distanceKm, formatKm, fromHq } from "@/lib/geo";
+import { track } from "@/lib/track";
 
 type Place = { name: string; road: string | null; jibun: string | null; phone: string | null; lat: number; lng: number;
   category: string; sub: string; kakaoCategory: string; placeUrl: string | null };
@@ -158,7 +159,7 @@ export default function AddPlace(props: {
       });
       setPicked(null);
       if (res.status === "approved") onDone(res.id);
-      else setSubmitted(name.trim());
+      else { track("submit"); setSubmitted(name.trim()); }
     } catch (e: any) {
       setErr(e.message);
     } finally {

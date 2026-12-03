@@ -11,6 +11,9 @@ import EditPlace from "./EditPlace";
 import Recommend from "./Recommend";
 import AdminModal from "./Admin";
 import KakaoBulk from "./KakaoBulk";
+import StatsModal from "./Stats";
+import { track } from "@/lib/track";
+import { illustOf } from "@/lib/illust";
 import Pending from "./Pending";
 import ShareModal from "./ShareModal";
 import type { ShareTarget } from "@/lib/share";
@@ -51,6 +54,7 @@ export default function App() {
   const [showAdmin, setShowAdmin] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [showKakao, setShowKakao] = useState(false);
+  const [showStats, setShowStats] = useState(false);
   const [showPending, setShowPending] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
   const refreshPending = useCallback(() => { adminListPending().then((l) => setPendingCount(l.length)).catch(() => setPendingCount(0)); }, []);
@@ -107,6 +111,7 @@ export default function App() {
 
   useEffect(() => {
     setIsAdmin(!!getAdminPass());
+    track("view");
     reload().then(() => {
       const id = new URLSearchParams(location.search).get("r");
       if (id) { setSelectedId(id); setView("detail"); }
@@ -144,6 +149,7 @@ export default function App() {
   }, [items, q, area, cats, prices, mode, sort, numbers]);
 
   const select = (r: Restaurant) => {
+    track("place", r.id);
     setSelectedId(r.id);
     setView("detail");
     setShowRec(false);
@@ -269,7 +275,7 @@ export default function App() {
                   return (
                     <li key={r.id}>
                       <button className="card" onClick={() => select(r)} style={{ ["--c" as any]: m.color }}>
-                        <span className={`avatar${r.photo_thumb_url ? " has-photo" : ""}`}>{r.photo_thumb_url ? <img src={r.photo_thumb_url} alt="" loading="lazy" /> : m.emoji}<i>{numbers[r.id]}</i></span>
+                        <span className={`avatar${r.photo_thumb_url ? " has-photo" : " illust"}`}><img src={r.photo_thumb_url ?? illustOf(r)} alt="" loading="lazy" /><i>{numbers[r.id]}</i></span>
                         <span className="card-body">
                           <span className="li-top">
                             <strong>{r.name}</strong>
@@ -298,7 +304,7 @@ export default function App() {
             </>
           )}
           <footer className="panel-foot">
-            <span>{MAKER}</span>
+            <span>{MAKER}<br /><span className="credit">일러스트: Microsoft Fluent Emoji (MIT)</span></span>
             <span className="foot-links">
               <a className="link" href="/poster" target="_blank" rel="noreferrer">QR 포스터</a>
               <button className="link" onClick={() => setShowAdmin(true)}>{isAdmin ? "관리자 메뉴" : "관리자"}</button>
@@ -326,7 +332,9 @@ export default function App() {
       {share && <ShareModal target={share} installPrompt={installPrompt} onClose={() => setShare(null)} />}
       {showAdmin && <AdminModal isAdmin={isAdmin} onClose={() => setShowAdmin(false)} onChange={setIsAdmin} onReload={reload}
         onKakao={() => { setShowAdmin(false); setShowKakao(true); }}
-        onPending={() => { setShowAdmin(false); setShowPending(true); }} pendingCount={pendingCount} />}
+        onPending={() => { setShowAdmin(false); setShowPending(true); }} pendingCount={pendingCount}
+        onStats={() => { setShowAdmin(false); setShowStats(true); }} />}
+      {showStats && isAdmin && <StatsModal onClose={() => setShowStats(false)} />}
       {showPending && isAdmin && <Pending onClose={() => { setShowPending(false); refreshPending(); }} onChanged={() => { reload(); refreshPending(); }} />}
       {showKakao && isAdmin && <KakaoBulk items={items} onClose={() => setShowKakao(false)} onSaved={reload} />}
     </div>

@@ -4,6 +4,8 @@ import { Frame, OG_COLORS as C, OG_SIZE } from "@/lib/ogCard";
 import { getPlaceCard } from "@/lib/server";
 import { catMeta, priceOf } from "@/lib/config";
 import { splitAddress } from "@/lib/addr";
+import { illustOf } from "@/lib/illust";
+import { siteUrl } from "@/lib/site";
 
 export const alt = "청라 맛집 가이드맵 추천 맛집";
 export const size = OG_SIZE;
@@ -28,7 +30,7 @@ export default async function Image({ params }: { params: { id: string } }) {
         <div style={{ display: "flex", alignItems: "center", gap: 36 }}>
           {r?.photo_url
             ? <img src={r.photo_url} width={200} height={200} style={{ width: 200, height: 200, borderRadius: 44, objectFit: "cover" }} />
-            : <div style={{ display: "flex", width: 168, height: 168, borderRadius: 44, background: `${meta.color}2a`, alignItems: "center", justifyContent: "center", fontSize: 104 }}>{meta.emoji}</div>}
+            : <div style={{ display: "flex", width: 200, height: 200, borderRadius: 44, background: `${meta.color}2a`, alignItems: "center", justifyContent: "center" }}><img src={`${siteUrl()}${illustOf({ name, category: r?.category ?? "", subcategory: r?.subcategory })}`} width={150} height={150} /></div>}
           <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
             <div style={{ display: "flex", fontSize: name.length > 12 ? 64 : 80, letterSpacing: -2, lineHeight: 1.1 }}>{name}</div>
             {sub && <div style={{ display: "flex", fontSize: 32, color: C.muted, marginTop: 10 }}>{sub}</div>}

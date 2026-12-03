@@ -199,3 +199,20 @@ export async function setPhotoIfEmpty(id: string, url: string, thumb: string, by
   if (error) throw new Error(error.message);
   return !!data;
 }
+
+export type AdminStats = {
+  live: number; today_visitors: number; today_views: number; total_visitors: number; total_views: number;
+  total_place_views: number; shares: number; recommends: number; mobile_ratio: number | null; since: string | null;
+  daily: { d: string; visitors: number; views: number }[];
+  top_places: { name: string; n: number }[];
+  sources: { src: string; n: number }[];
+};
+export async function adminStats(): Promise<AdminStats> {
+  if (!sb) throw new Error("데모 모드에서는 통계를 볼 수 없습니다");
+  const pass = getAdminPass();
+  if (!pass) throw new Error("관리자 로그인이 필요합니다");
+  const { data, error } = await sb.rpc("admin_stats", { p_pass: pass });
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("권한이 없습니다 (비밀번호 변경 여부 확인)");
+  return data as AdminStats;
+}

@@ -8,6 +8,8 @@ import { splitAddress } from "@/lib/addr";
 import { estimateLunchMin, osrmRoute } from "@/lib/drive";
 import type { Restaurant, Review } from "@/lib/types";
 import { Score, StarInput, Stars } from "./Stars";
+import { track } from "@/lib/track";
+import { illustOf } from "@/lib/illust";
 
 const NICK_KEY = "cnmap.nickname";
 
@@ -144,6 +146,7 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onSh
         photo_url: photo?.url ?? null, photo_thumb_url: photo?.thumb ?? null });
       try { localStorage.setItem(NICK_KEY, nickname.trim()); } catch {}
       setRating(0); setComment(""); setPurpose(""); setPassword(""); clearReviewPhoto();
+      track("review", r.id);
       setMsg({ kind: "ok", text: "리뷰가 등록되었어요. 고마워요!" });
       load();
       onChanged();
@@ -193,14 +196,25 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onSh
         </span>
       </div>
 
-      {r.photo_url && (
+      {r.photo_url ? (
         <figure className="hero-photo">
           <img src={r.photo_url} alt={`${r.name} 대표사진`} loading="lazy" onClick={() => setLightbox(r.photo_url)} />
           {r.photo_by && <figcaption>📷 {r.photo_by}</figcaption>}
         </figure>
+      ) : (
+        <label className={`hero-illust${photoBusy ? " busy" : ""}${isDemo ? " static" : ""}`} style={{ ["--c" as any]: meta.color }}>
+          {!isDemo && <input type="file" accept="image/*" onChange={onPhoto} disabled={photoBusy} hidden />}
+          <span className="hi-pattern" />
+          <img src={illustOf(r)} alt="" />
+          <span className="hi-cap">
+            <b>{photoBusy ? "사진 올리는 중…" : "아직 사진이 없어요"}</b>
+            {!isDemo && <small>다녀오셨다면 눌러서 첫 사진을 올려주세요 📷</small>}
+          </span>
+          <em>일러스트</em>
+        </label>
       )}
       <header className="hero" style={{ ["--c" as any]: meta.color }}>
-        <span className="hero-icon">{r.photo_thumb_url ? <img src={r.photo_thumb_url} alt="" /> : meta.emoji}</span>
+        <span className={`hero-icon${r.photo_thumb_url ? "" : " illust"}`}><img src={r.photo_thumb_url ?? illustOf(r)} alt="" /></span>
         <div className="hero-body">
           <div className="hero-kicker">
             {no != null && <span className="no">No.{no}</span>}
@@ -214,13 +228,6 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onSh
           </div>
         </div>
       </header>
-      {!r.photo_url && !isDemo && (
-        <label className={`photo-cta${photoBusy ? " busy" : ""}`}>
-          <input type="file" accept="image/*" onChange={onPhoto} disabled={photoBusy} hidden />
-          <span className="photo-cta-icon">📷</span>
-          <span><b>{photoBusy ? "사진 올리는 중…" : "대표 음식사진 올리기"}</b><small>다녀온 분이 찍은 사진 한 장이면 충분해요</small></span>
-        </label>
-      )}
       {photoMsg && <p className="hint">{photoMsg}</p>}
 
       <div className="stats">

@@ -2,9 +2,9 @@
 import { useState } from "react";
 import { adminChangePassword, adminLogin, adminRecomputeDrive, clearAdmin } from "@/lib/data";
 
-export default function AdminModal({ isAdmin, onClose, onChange, onReload, onKakao, onPending, pendingCount = 0 }: {
+export default function AdminModal({ isAdmin, onClose, onChange, onReload, onKakao, onPending, onStats, pendingCount = 0 }: {
   isAdmin: boolean; onClose: () => void; onChange: (v: boolean) => void; onReload: () => void; onKakao: () => void;
-  onPending: () => void; pendingCount?: number;
+  onPending: () => void; onStats: () => void; pendingCount?: number;
 }) {
   const [pass, setPass] = useState("");
   const [next, setNext] = useState("");
@@ -44,6 +44,12 @@ export default function AdminModal({ isAdmin, onClose, onChange, onReload, onKak
         ) : (
           <div className="stack">
             <div className="admin-on">✅ 관리자 모드 사용 중 <span className="hint">(이 브라우저 탭을 닫으면 자동 로그아웃)</span></div>
+
+            <section className="admin-tool">
+              <h3>📊 방문 통계</h3>
+              <p className="hint">지금 접속자, 오늘·누적 방문자와 조회수, 인기 가게, 유입 경로를 봐요.</p>
+              <div className="row"><button className="btn primary" onClick={onStats}>통계 보기</button></div>
+            </section>
 
             <section className={`admin-tool${pendingCount ? " attention" : ""}`}>
               <h3>🆕 등록 신청 승인 {pendingCount > 0 && <span className="count-badge">{pendingCount}</span>}</h3>

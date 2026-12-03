@@ -23,7 +23,7 @@
 2. **SQL Editor**에서 순서대로 실행
    1. `supabase/schema.sql` — 테이블, RLS, 집계 뷰, 리뷰 작성/삭제 함수
    2. `supabase/seed.sql` — 초기 맛집 22곳
-   3. `supabase/migrations/002_drive_kakao_admin.sql`, `003_photos.sql`, `004_review_photos.sql`, `005_approval.sql` — 이동시간·카카오 평점 컬럼, 관리자 함수 (파일 상단 주석대로 관리자 비밀번호 설정)
+   3. `supabase/migrations/002_drive_kakao_admin.sql`, `003_photos.sql`, `004_review_photos.sql`, `005_approval.sql`, `006_events_stats.sql` — 이동시간·카카오 평점 컬럼, 관리자 함수 (파일 상단 주석대로 관리자 비밀번호 설정)
 3. **Project Settings → API**에서 `Project URL`, `anon public` 키 복사
 
 ## 2. 로컬 실행
@@ -54,6 +54,8 @@ git push -u origin main
 
 ## 대표 음식사진
 
+- 사진이 없는 가게는 세부 종류에 맞는 음식 일러스트(Microsoft Fluent Emoji 3D, MIT)가 목록·핀·상세·공유 카드에 표시됩니다. 매핑은 `lib/illust.ts`.
+
 - 사진이 없는 가게 상세에 **📷 대표 음식사진 올리기** — 다녀온 누구나 한 장 등록(비어 있을 때만). 이미 있으면 관리자만 교체·삭제
 - 브라우저에서 1400px JPEG + 240px 정사각 썸네일로 줄여 Supabase Storage `photos/uploads/` 에 저장 → 목록·지도 핀·상세·공유 미리보기에 표시
 - 카카오맵·네이버·블로그 사진은 저작권 문제로 자동 수집하지 않습니다
@@ -71,6 +73,9 @@ git push -u origin main
 - 유입 경로는 링크의 `?from=share|qr|poster|pwa` 로 구분됩니다(Vercel Analytics 등을 붙이면 집계 가능)
 
 ## 관리자
+
+- **방문 통계**: 관리자 메뉴 → 통계 보기. 지금 접속 중(최근 5분), 오늘/누적 방문자·조회수, 최근 14일 그래프, 많이 본 가게(30일), 유입 경로(직접/공유/QR/포스터/홈 화면 앱), 공유·추천 횟수, 모바일 비율.
+  브라우저별 무작위 ID만 기록하고 IP 등 개인정보는 저장하지 않습니다. 관리자 세션과 자동화 브라우저는 집계에서 제외됩니다.
 
 - **맛집 등록 승인제**: 일반 사용자가 추가한 가게는 ‘승인 대기’로 저장되어 지도에 보이지 않습니다. 관리자 메뉴 → **등록 신청 승인**에서 승인(공개) 또는 거절(삭제)합니다.
   대기 건수는 관리자 버튼에 숫자로 표시됩니다. 관리자 로그인 상태에서 추가한 가게는 바로 공개됩니다. 스팸 방지로 시간당 대기 신청은 10건까지 받습니다.

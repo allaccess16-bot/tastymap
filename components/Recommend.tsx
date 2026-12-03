@@ -4,6 +4,8 @@ import { CATEGORIES, MAX_RATING, catMeta, priceOf } from "@/lib/config";
 import { formatKm, fromHq } from "@/lib/geo";
 import type { Restaurant } from "@/lib/types";
 import { Score } from "./Stars";
+import { track } from "@/lib/track";
+import { illustOf } from "@/lib/illust";
 
 type Meal = "lunch" | "dinner";
 type DinnerMood = "any" | "light" | "group" | "vip";
@@ -72,6 +74,7 @@ export default function Recommend({ items, onClose, onOpen, onShare }: { items: 
   }, [result, candidates, meal]);
 
   const roll = () => {
+    track("recommend");
     if (!candidates.length || rolling) return;
     const final = pickWeighted(candidates, meal, result?.id);
     setRolling(true);
@@ -136,7 +139,7 @@ export default function Recommend({ items, onClose, onOpen, onShare }: { items: 
         <div className={`slot${rolling ? " rolling" : ""}${result ? " done" : ""}`} style={meta ? { ["--c" as any]: meta.color } : undefined}>
           {shown && meta ? (
             <>
-              <div className="slot-emoji">{meta.emoji}</div>
+              <div className="slot-emoji"><img src={shown.photo_thumb_url ?? illustOf(shown)} alt="" /></div>
               <div className="slot-name">{shown.name}</div>
               <div className="slot-sub">
                 {shown.category}{shown.subcategory ? ` · ${shown.subcategory}` : ""} · {priceOf(shown.price_level)?.label ?? "-"} · 🚗 {shown.drive_min != null ? `${shown.drive_min}분` : formatKm(fromHq(shown.lat, shown.lng))}

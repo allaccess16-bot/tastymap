@@ -5,6 +5,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { AREAS, HQ, LANDMARKS, RADIUS_KM, catMeta, type AreaKey } from "@/lib/config";
 import { formatKm, fromHq } from "@/lib/geo";
+import { illustOf } from "@/lib/illust";
 import type { Restaurant } from "@/lib/types";
 
 const DESKTOP = 820;
@@ -44,7 +45,7 @@ function pinIcon(r: Restaurant, no: number | undefined, active: boolean) {
   return L.divIcon({
     className: "",
     html: `<div class="pin${active ? " active" : ""}${r.location_verified ? "" : " approx"}" style="--c:${m.color}">
-      <div class="pin-bubble${r.photo_thumb_url ? " photo" : ""}">${r.photo_thumb_url ? `<img src="${r.photo_thumb_url}" alt="" />` : `<span class="pin-emoji">${m.emoji}</span>`}${no != null ? `<i class="pin-no">${no}</i>` : ""}${r.good_for_vip ? '<i class="pin-vip">👑</i>' : ""}</div>
+      <div class="pin-bubble ${r.photo_thumb_url ? "photo" : "illust"}"><img src="${r.photo_thumb_url ?? illustOf(r)}" alt="" />${no != null ? `<i class="pin-no">${no}</i>` : ""}${r.good_for_vip ? '<i class="pin-vip">👑</i>' : ""}</div>
       ${rating}
     </div>`,
     iconSize: [44, 52],
