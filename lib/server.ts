@@ -17,7 +17,9 @@ export async function getPlaceCard(id: string): Promise<PlaceCard | null> {
     const { data } = await sb.from("restaurant_stats")
       .select("id, name, category, subcategory, address, price_level, drive_min, avg_rating, review_count, kakao_rating, photo_url")
       .eq("id", id).maybeSingle();
-    return (data as PlaceCard) ?? null;
+    const card = (data as PlaceCard) ?? null;
+    if (card && card.kakao_rating != null && Number(card.kakao_rating) <= 0) card.kakao_rating = null;
+    return card;
   }
   const r: any = (seed.restaurants as any[]).find((x) => x.key === id);
   return r ? { id: r.key, name: r.name, category: r.category, subcategory: r.subcategory ?? null, address: r.address ?? null,

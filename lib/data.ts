@@ -61,7 +61,8 @@ export async function listRestaurants(): Promise<Restaurant[]> {
   if (!sb) return demoRestaurants();
   const { data, error } = await sb.from("restaurant_stats").select("*").order("name");
   if (error) throw new Error(error.message);
-  return data as Restaurant[];
+  // 카카오 평점 0 은 '평점 없음'으로 취급 (0.0점으로 보이지 않게)
+  return (data as Restaurant[]).map((r) => (r.kakao_rating != null && Number(r.kakao_rating) <= 0 ? { ...r, kakao_rating: null } : r));
 }
 
 export async function listReviews(restaurantId: string): Promise<Review[]> {
