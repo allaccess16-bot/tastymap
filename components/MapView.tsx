@@ -26,11 +26,11 @@ const hqIcon = L.divIcon({
   iconAnchor: [32, 32],
 });
 
-function zoneIcon(k: AreaKey) {
+function zoneIcon(k: AreaKey, active = false) {
   const z = AREAS[k];
   return L.divIcon({
     className: "",
-    html: `<div class="zone-sign" style="--zc:${z.color}"><span>${z.emoji}</span>${z.label}</div>`,
+    html: `<div class="zone-sign${active ? " on" : ""}" style="--zc:${z.color}"><span>${z.emoji}</span>${z.label}${active ? '<i class="zone-x">✕</i>' : ""}</div>`,
     iconSize: [0, 0],
     iconAnchor: [0, 0],
   });
@@ -61,6 +61,23 @@ function pinIcon(r: Restaurant, no: number | undefined, active: boolean, hot = f
     </div>`, [44, 52], [22, 48]);
 }
 const zoneIcons = Object.fromEntries((Object.keys(AREAS) as AreaKey[]).map((k) => [k, zoneIcon(k)])) as Record<AreaKey, L.DivIcon>;
+const zoneIconsOn = Object.fromEntries((Object.keys(AREAS) as AreaKey[]).map((k) => [k, zoneIcon(k, true)])) as Record<AreaKey, L.DivIcon>;
+
+/** 구역을 고르면 그 원이 화면에 꽉 차게 (데스크톱은 좌측 패널 비켜서) */
+function FitArea({ area }: { area: AreaKey | "" }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!area || !AREAS[area].r) return;
+    const z = AREAS[area];
+    const b = L.latLng(z.lat, z.lng).toBounds(z.r * 2.15);
+    const t = setTimeout(() => map.flyToBounds(b, {
+      paddingTopLeft: [isMobileW() ? 16 : PANEL_W + 24, isMobileW() ? 60 : 24], paddingBottomRight: [16, 24],
+      duration: 0.6, easeLinearity: 0.3, maxZoom: 16,
+    }), isMobileW() ? 300 : 0);
+    return () => clearTimeout(t);
+  }, [area, map]);
+  return null;
+}
 const landmarkIcons = LANDMARKS.map((l) => landmarkIcon(l.name, l.emoji));
 
 /* 셔틀 정류장: 회사 운영이라 음식점 핀과 다른 모양(남색 사각 + 버스) */
@@ -226,8 +243,11 @@ export default function MapView(props: {
   picked: { lat: number; lng: number; src?: string } | null;
   onPick: (lat: number, lng: number) => void;
   shuttleFocus?: { id: StopId; t: number } | null;
+  area?: AreaKey | "";
+  onArea?: (k: AreaKey) => void;
 }) {
-  const { restaurants, numbers, hotIds, guide, selected, onSelect, picking, picked, onPick, shuttleFocus = null } = props;
+  const { restaurants, numbers, hotIds, guide, selected, onSelect, picking, picked, onPick, shuttleFocus = null, area = "", onArea } = props;
+  const pickArea = (k: AreaKey) => { if (!picking) onArea?.(k); };
   // 터치 기기는 툴팁이 탭마다 남아 화면을 가려서 끔 (마우스에서만 이름 미리보기)
   const [touch, setTouch] = useState(false);
   useEffect(() => setTouch(isTouch()), []);
@@ -247,13 +267,19 @@ export default function MapView(props: {
       {guide && (Object.keys(AREAS) as AreaKey[]).filter((k) => AREAS[k].r > 0).map((k) => {
         const z = AREAS[k];
         return (
-          <Circle key={k} center={[z.lat, z.lng]} radius={z.r} interactive={false}
-            pathOptions={{ color: "#ffffff", weight: 4, opacity: 0.9, dashArray: "2 9", lineCap: "round", fillColor: z.color, fillOpacity: 0.2 }} />
+          <Circle key={k} center={[z.lat, z.lng]} radius={z.r} interactive={!picking} className="zone-circle"
+            eventHandlers={{ click: () => pickArea(k) }}
+            pathOptions={{
+              color: area === k ? z.color : "#ffffff", weight: area === k ? 5 : 4, opacity: 0.95,
+              dashArray: area === k ? undefined : "2 9", lineCap: "round", fillColor: z.color,
+              fillOpacity: area === k ? 0.32 : area ? 0.07 : 0.2,
+            }} />
         );
       })}
       {(Object.keys(AREAS) as AreaKey[]).filter((k) => AREAS[k].r > 0 && k !== "hq").map((k) => {
         const z = AREAS[k];
-        return <Marker key={`zs-${k}`} position={[z.lat + (z.r / 111000) * 0.92, z.lng]} icon={zoneIcons[k]} interactive={false} zIndexOffset={-500} />;
+        return <Marker key={`zs-${k}`} position={[z.lat + (z.r / 111000) * 0.92, z.lng]} icon={area === k ? zoneIconsOn[k] : zoneIcons[k]} interactive={!picking}
+          eventHandlers={{ click: () => pickArea(k) }} zIndexOffset={800} />;
       })}
       {LANDMARKS.map((l, i) => (
         <Marker key={l.name} position={[l.lat, l.lng]} icon={landmarkIcons[i]} interactive={false} zIndexOffset={-600} />
@@ -280,6 +306,7 @@ export default function MapView(props: {
       <Init />
       <FlyTo target={selected} />
       <FlyToPicked picked={picked} />
+      <FitArea area={area} />
       <HqCompass />
       {picking && <ClickPicker onPick={onPick} />}
     </MapContainer>

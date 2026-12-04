@@ -74,6 +74,7 @@ export default function App() {
   const panelRef = useRef<HTMLElement>(null);
   const drag = useRef<{ y: number; top: number; moved: boolean; vy: number; ly: number; lt: number } | null>(null);
   const listScroll = useRef(0);
+  const autoScrolling = useRef(0); // 코드로 스크롤할 때는 시트 자동 확장 안 함
   const listSnap = useRef<"peek" | "half" | "full" | null>(null);
   const isMobile = () => typeof window !== "undefined" && window.innerWidth <= 820;
 
@@ -120,6 +121,7 @@ export default function App() {
     setSnap(order.reduce((best, k) => (Math.abs(t[k] - top) < Math.abs(t[best] - top) ? k : best), "half" as (typeof order)[number]));
   };
   const onPanelScroll = (e: React.UIEvent<HTMLElement>) => {
+    if (Date.now() < autoScrolling.current) return;
     if (isMobile() && snap !== "full" && (view === "list" || view === "detail") && e.currentTarget.scrollTop > 30) setSnap("full");
   };
   const [installPrompt, setInstallPrompt] = useState<any>(null);
@@ -191,12 +193,26 @@ export default function App() {
     history.replaceState(null, "", location.pathname);
     // 상세 보기 전 목록 위치·시트 높이로 복귀
     if (isMobile() && listSnap.current) setSnap(listSnap.current);
+    autoScrolling.current = Date.now() + 400;
     requestAnimationFrame(() => panelRef.current?.scrollTo({ top: listScroll.current }));
   };
   const toggle = <T,>(set: React.Dispatch<React.SetStateAction<T[]>>) => (v: T) =>
     set((xs) => (xs.includes(v) ? xs.filter((x) => x !== v) : [...xs, v]));
   const toggleCat = toggle(setCats);
   const togglePrice = toggle(setPrices);
+  /** 지도에서 구역(원) 누르기 → 그 구역 가게만. 같은 구역 다시 누르면 해제 */
+  const pickArea = (k: AreaKey) => {
+    const next = area === k ? "" : k;
+    setArea(next);
+    if (view !== "list") { setView("list"); setSelectedId(null); history.replaceState(null, "", location.pathname); }
+    if (next) {
+      if (isMobile()) setSnap("half");
+      requestAnimationFrame(() => {
+        const el = document.querySelector(".area-banner");
+        if (el && panelRef.current) { autoScrolling.current = Date.now() + 900; panelRef.current.scrollTo({ top: (el as HTMLElement).offsetTop - 70, behavior: "smooth" }); }
+      });
+    }
+  };
   const resetFilters = () => { setQ(""); setMode("all"); setArea(""); setCats([]); setPrices([]); };
   const extraFilters = (area ? 1 : 0) + cats.length + prices.length;
   const filtering = !!q || mode !== "all" || extraFilters > 0;
@@ -322,6 +338,14 @@ export default function App() {
                 </div>
               </div>
 
+              {area && (
+                <div className="area-banner" style={{ ["--zc" as any]: AREAS[area].color }}>
+                  <span className="area-emoji">{AREAS[area].emoji}</span>
+                  <span className="area-text"><b>{AREAS[area].label}</b><small>이 구역 가게 {filtered.length}곳{filtering && (q || mode !== "all" || cats.length || prices.length) ? " (다른 필터 적용 중)" : ""}</small></span>
+                  <button className="btn sm" onClick={() => setArea("")}>전체 보기</button>
+                </div>
+              )}
+
               <ul className="list">
                 {filtered.map((r) => {
                   const m = catMeta(r.category);
@@ -384,6 +408,8 @@ export default function App() {
             picking={view === "add"}
             picked={picked}
             shuttleFocus={shuttleFocus}
+            area={area}
+            onArea={pickArea}
             onPick={(lat, lng) => { setPicked({ lat, lng, src: "map" }); if (isMobile() && snap === "peek") setSnap("half"); }}
           />
           {view === "add" && <div className="map-banner">지도를 눌러 위치를 지정하세요</div>}
