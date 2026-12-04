@@ -223,3 +223,33 @@ export async function listHot(): Promise<import("./hot").HotStat[]> {
   if (error) return [];
   return (data ?? []) as import("./hot").HotStat[];
 }
+
+/* ===== 메뉴판 ===== */
+export type MenuItem = { id: string; name: string; price: number | null; note: string | null; is_signature: boolean; created_by: string | null };
+export type MenuPhoto = { id: string; photo_url: string; photo_thumb_url: string; created_by: string | null; created_at: string };
+export type NewMenuItem = { name: string; price: number | null; note?: string; sig?: boolean };
+
+export async function listMenu(restaurantId: string): Promise<{ items: MenuItem[]; photos: MenuPhoto[] }> {
+  if (!sb) return { items: [], photos: [] };
+  const [a, b] = await Promise.all([
+    sb.from("menu_items").select("id,name,price,note,is_signature,created_by").eq("restaurant_id", restaurantId).order("is_signature", { ascending: false }).order("created_at"),
+    sb.from("menu_photos").select("id,photo_url,photo_thumb_url,created_by,created_at").eq("restaurant_id", restaurantId).order("created_at"),
+  ]);
+  if (a.error) throw new Error(a.error.message);
+  if (b.error) throw new Error(b.error.message);
+  return { items: a.data as MenuItem[], photos: b.data as MenuPhoto[] };
+}
+export async function addMenuItems(restaurantId: string, items: NewMenuItem[], by: string): Promise<number> {
+  if (!sb) throw new Error("데모 모드에서는 메뉴를 추가할 수 없습니다");
+  const { data, error } = await sb.rpc("add_menu_items", { p_restaurant_id: restaurantId, p_items: items, p_by: by });
+  if (error) throw new Error(error.message);
+  return data as number;
+}
+export async function addMenuPhoto(restaurantId: string, url: string, thumb: string, by: string) {
+  if (!sb) throw new Error("데모 모드에서는 사진을 올릴 수 없습니다");
+  const { error } = await sb.rpc("add_menu_photo", { p_restaurant_id: restaurantId, p_url: url, p_thumb: thumb, p_by: by });
+  if (error) throw new Error(error.message);
+}
+export const adminUpdateMenuItem = (id: string, m: { name: string; price: number | null; note: string | null; sig: boolean }) =>
+  adminRpc("admin_update_menu_item", { p_id: id, p_name: m.name, p_price: m.price, p_note: m.note ?? "", p_sig: m.sig });
+export const adminDeleteMenu = (kind: "item" | "photo", id: string) => adminRpc("admin_delete_menu", { p_kind: kind, p_id: id });

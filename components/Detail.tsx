@@ -10,6 +10,7 @@ import type { Restaurant, Review } from "@/lib/types";
 import { Score, StarInput, Stars } from "./Stars";
 import { track } from "@/lib/track";
 import { illustOf } from "@/lib/illust";
+import Menu from "./Menu";
 import { sourceLinks } from "@/lib/hot";
 
 const NICK_KEY = "cnmap.nickname";
@@ -297,7 +298,6 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onSh
       </section>
 
       <dl className="info">
-        {r.signature && (<><dt>대표메뉴</dt><dd>{r.signature}</dd></>)}
         {price && (<><dt>금액대</dt><dd>1인 {price.range} <span className="muted">· {price.name}</span></dd></>)}
         {r.hours && (<><dt>영업</dt><dd>{r.hours}</dd></>)}
         {r.phone && (<><dt>전화</dt><dd><a href={`tel:${r.phone}`}>{r.phone}</a></dd></>)}
@@ -321,6 +321,8 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onSh
         <a className="btn" href={`https://map.naver.com/p/search/${q}`} target="_blank" rel="noreferrer">네이버지도</a>
         <button className="btn primary" onClick={onShare}>📤 친구에게 공유</button>
       </div>
+
+      <Menu r={r} isAdmin={isAdmin} onZoom={setLightbox} />
 
       <section className="reviews">
         <h3>리뷰 <span className="muted">{reviews.length}</span></h3>
