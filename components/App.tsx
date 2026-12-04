@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { adminListPending, adminRecomputeDrive, getAdminPass, isDemo, listHot, listRestaurants } from "@/lib/data";
 import { computeHot, type HotStat } from "@/lib/hot";
 import Criteria from "./Criteria";
+import ShuttleCard from "./Shuttle";
+import { shuttleWalk, type StopId } from "@/lib/shuttle";
 import { AREAS, CATEGORIES, MAKER, PRICES, catMeta, priceOf, type AreaKey } from "@/lib/config";
 import { formatKm, fromHq } from "@/lib/geo";
 import type { Restaurant } from "@/lib/types";
@@ -23,12 +25,13 @@ import { Score } from "./Stars";
 
 const MapView = dynamic(() => import("./MapView"), { ssr: false, loading: () => <div className="map map-loading">지도를 불러오는 중…</div> });
 
-type Mode = "all" | "lunch" | "dinner" | "group" | "vip";
+type Mode = "all" | "lunch" | "shuttle" | "dinner" | "group" | "vip";
 type Sort = "no" | "hot" | "drive" | "rating" | "reviews";
 
 const MODES: { key: Mode; label: string }[] = [
   { key: "all", label: "전체" },
   { key: "lunch", label: "점심" },
+  { key: "shuttle", label: "🚌 셔틀" },
   { key: "dinner", label: "저녁" },
   { key: "group", label: "회식" },
   { key: "vip", label: "접대" },
@@ -59,6 +62,7 @@ export default function App() {
   const [showStats, setShowStats] = useState(false);
   const [criteria, setCriteria] = useState<{ tab: "rules" | "sources"; q?: string } | null>(null);
   const [hotStats, setHotStats] = useState<HotStat[]>([]);
+  const [shuttleFocus, setShuttleFocus] = useState<{ id: StopId; t: number } | null>(null);
   useEffect(() => { listHot().then(setHotStats); }, []);
   const [showPending, setShowPending] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
@@ -159,6 +163,7 @@ export default function App() {
       if (mode === "lunch" && !meals.includes("lunch")) return false;
       if (mode === "dinner" && !meals.includes("dinner")) return false;
       if (mode === "group" && !r.good_for_group) return false;
+      if (mode === "shuttle" && !shuttleWalk(r.lat, r.lng)) return false;
       if (mode === "vip" && !(r.good_for_vip || r.has_private_room || r.vip_votes > 0)) return false;
       return true;
     });
@@ -224,7 +229,7 @@ export default function App() {
           {error && <p className="err pad">데이터를 불러오지 못했습니다: {error}</p>}
 
           {view === "detail" && selected ? (
-            <Detail r={selected} no={numbers[selected.id]} isAdmin={isAdmin} onBack={back} onChanged={reload} onEdit={() => setView("edit")}
+            <Detail r={selected} no={numbers[selected.id]} isAdmin={isAdmin} onShowStop={(id) => { setShuttleFocus({ id, t: Date.now() }); if (isMobile()) setSnap("half"); }} onBack={back} onChanged={reload} onEdit={() => setView("edit")}
               onShare={() => setShare({ kind: "place", r: selected })}
               hot={hot.get(selected.id) ?? null} onSources={() => setCriteria({ tab: "sources", q: selected.name })} />
           ) : view === "edit" && selected && isAdmin ? (
@@ -245,6 +250,8 @@ export default function App() {
                 <span className="rec-cta-text"><b>오늘 점심·저녁 뭐 먹지?</b><small>예산·자리만 고르면 골라드려요</small></span>
                 <span className="rec-cta-go">추천받기</span>
               </button>
+
+              <ShuttleCard onShowStop={(id) => { setShuttleFocus({ id, t: Date.now() }); if (isMobile()) setSnap("half"); }} />
 
               {hotList.length > 0 && (
                 <section className="hot-strip">
@@ -339,6 +346,7 @@ export default function App() {
                           </span>
                           <span className="li-foot">
                             <span className="li-drive">🚗 {r.drive_min != null ? `${r.drive_min}분` : formatKm(fromHq(r.lat, r.lng))}</span>
+                            {(() => { const sw = shuttleWalk(r.lat, r.lng); return sw ? <span className="li-shuttle" title={`${sw.stop.name} 정류장에서 도보 약 ${sw.walk}분`}>🚌 도보 {sw.walk}분</span> : null; })()}
                             {r.kakao_rating != null && <span className="li-kakao">카카오 {Number(r.kakao_rating).toFixed(1)}</span>}
                             {r.review_count > 0 && <span className="li-reviews">리뷰 {r.review_count}</span>}
                           </span>
@@ -375,6 +383,7 @@ export default function App() {
             onSelect={select}
             picking={view === "add"}
             picked={picked}
+            shuttleFocus={shuttleFocus}
             onPick={(lat, lng) => { setPicked({ lat, lng, src: "map" }); if (isMobile() && snap === "peek") setSnap("half"); }}
           />
           {view === "add" && <div className="map-banner">지도를 눌러 위치를 지정하세요</div>}

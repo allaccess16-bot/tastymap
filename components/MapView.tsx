@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Circle, CircleMarker, MapContainer, Marker, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
+import { Circle, CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { AREAS, HQ, LANDMARKS, RADIUS_KM, catMeta, type AreaKey } from "@/lib/config";
 import { formatKm, fromHq } from "@/lib/geo";
 import { illustOf } from "@/lib/illust";
 import type { Restaurant } from "@/lib/types";
+import { ROUTE, STOPS, timesAt, type StopId } from "@/lib/shuttle";
 
 const DESKTOP = 820;
 const PANEL_W = 420; // 좌측 플로팅 패널 폭 + 여백
@@ -61,6 +62,36 @@ function pinIcon(r: Restaurant, no: number | undefined, active: boolean, hot = f
 }
 const zoneIcons = Object.fromEntries((Object.keys(AREAS) as AreaKey[]).map((k) => [k, zoneIcon(k)])) as Record<AreaKey, L.DivIcon>;
 const landmarkIcons = LANDMARKS.map((l) => landmarkIcon(l.name, l.emoji));
+
+/* 셔틀 정류장: 회사 운영이라 음식점 핀과 다른 모양(남색 사각 + 버스) */
+const stopIcons = Object.fromEntries((["nk", "wc"] as StopId[]).map((k) => [k, L.divIcon({
+  className: "",
+  html: `<div class="bus-stop"><span class="bus-ico">🚌</span><span class="bus-label"><b>셔틀</b>${STOPS[k].name}</span></div>`,
+  iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -18],
+})])) as Record<"nk" | "wc", L.DivIcon>;
+
+function StopMarker({ id, focus }: { id: "nk" | "wc"; focus: { id: StopId; t: number } | null }) {
+  const map = useMap();
+  const ref = useRef<L.Marker>(null);
+  const s = STOPS[id];
+  const t = timesAt(id);
+  useEffect(() => {
+    if (!focus || focus.id !== id) return;
+    const tm = setTimeout(() => { smoothTo(map, [s.lat, s.lng], 15); setTimeout(() => ref.current?.openPopup(), 550); }, isMobileW() ? 300 : 0);
+    return () => clearTimeout(tm);
+  }, [focus, id, map, s.lat, s.lng]);
+  return (
+    <Marker ref={ref} position={[s.lat, s.lng]} icon={stopIcons[id]} zIndexOffset={4000}>
+      <Popup className="bus-pop" autoPanPadding={[40, 80]}>
+        <b className="bp-title">🚌 셔틀 · {s.name}</b>
+        {s.note && <small className="bp-note">{s.note}</small>}
+        <div className="bp-row"><span>가는 차</span>{t.out.map((x) => <i key={x}>{x}</i>)}</div>
+        <div className="bp-row"><span>오는 차</span>{t.in.map((x) => <i key={x}>{x}</i>)}</div>
+        <small className="bp-note">평일 점심 · 회사 운영</small>
+      </Popup>
+    </Marker>
+  );
+}
 
 const isTouch = () => typeof window !== "undefined" && window.matchMedia("(hover: none)").matches;
 const isMobileW = () => typeof window !== "undefined" && window.innerWidth <= DESKTOP;
@@ -194,8 +225,9 @@ export default function MapView(props: {
   picking: boolean;
   picked: { lat: number; lng: number; src?: string } | null;
   onPick: (lat: number, lng: number) => void;
+  shuttleFocus?: { id: StopId; t: number } | null;
 }) {
-  const { restaurants, numbers, hotIds, guide, selected, onSelect, picking, picked, onPick } = props;
+  const { restaurants, numbers, hotIds, guide, selected, onSelect, picking, picked, onPick, shuttleFocus = null } = props;
   // 터치 기기는 툴팁이 탭마다 남아 화면을 가려서 끔 (마우스에서만 이름 미리보기)
   const [touch, setTouch] = useState(false);
   useEffect(() => setTouch(isTouch()), []);
@@ -237,6 +269,11 @@ export default function MapView(props: {
           {!touch && <Tooltip direction="top" offset={[0, -46]} className="soft-tip">{numbers[r.id] ? `${numbers[r.id]}. ` : ""}{r.name}</Tooltip>}
         </Marker>
       ))}
+      {/* 사내 셔틀 노선 */}
+      <Polyline positions={ROUTE} interactive={false} pathOptions={{ color: "#ffffff", weight: 8, opacity: 0.85, lineCap: "round", lineJoin: "round" }} />
+      <Polyline positions={ROUTE} interactive={false} pathOptions={{ color: "#1d3b8b", weight: 4, opacity: 0.85, dashArray: "8 7", lineCap: "round", lineJoin: "round" }} />
+      <StopMarker id="nk" focus={shuttleFocus} />
+      <StopMarker id="wc" focus={shuttleFocus} />
       {/* HQ는 항상 최상단에 표시 */}
       <Marker position={[HQ.lat, HQ.lng]} icon={hqIcon} zIndexOffset={5000} interactive={false} />
       {picked && <CircleMarker center={[picked.lat, picked.lng]} radius={11} pathOptions={{ color: "#ff5d5d", weight: 4, fillOpacity: 0.3 }} />}

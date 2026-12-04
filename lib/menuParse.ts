@@ -1,31 +1,73 @@
 import type { NewMenuItem } from "./data";
 
-/** "김치찌개 9,000원", "삼겹살(1인분) - 16000", "모둠회 시가", "아메리카노 4.5" → {name, price, note} */
+const NUM = String.raw`(\d{1,3}(?:[,，]\d{3})+|\d+(?:\.\d+)?)`;
+const UNIT = String.raw`(만\s*원|천\s*원|원|₩|won|k)?`;
+const PRICE_ONLY = new RegExp(String.raw`^₩?\s*${NUM}\s*${UNIT}\s*(~|부터)?$`, "i");
+const INLINE = new RegExp(String.raw`^(.*?)[\s.:\-–—…·]*₩?\s*${NUM}\s*${UNIT}\s*(~|부터)?$`, "i");
+/** 카카오맵 등에서 복사할 때 섞여 들어오는 군더더기 줄 */
+const NOISE = /^(메뉴|메뉴판|메뉴 ?더보기|더보기|접기|사진|이미지|리뷰|정보 수정 제안|가격 정보.*|업데이트.*|\d{4}[.\-]\d{1,2}[.\-]\d{1,2}.*|메뉴 정보.*|\d+개의? ?메뉴.*|-|\|)$/;
+const SIG = /^(대표|추천|인기|best|베스트|시그니처|signature|대표메뉴|추천메뉴|인기메뉴)$/i;
+const MARKET = /^(시가|변동|가격변동|싯가|market price)$/i;
+
+function toPrice(numStr: string, unitStr = ""): number {
+  let n = parseFloat(numStr.replace(/[,，]/g, ""));
+  const unit = unitStr.replace(/\s/g, "").toLowerCase();
+  if (unit === "만원") n *= 10000;
+  else if (unit === "천원" || unit === "k") n *= 1000;
+  else if (n < 100) n *= 1000; // 4.5 → 4,500 · 9 → 9,000 (천 원 단위 표기)
+  return Math.round(n);
+}
+
+/**
+ * 메뉴 텍스트 → 항목. 두 가지 형식을 모두 받아요.
+ *  1) 한 줄에 "메뉴명 가격"  — "김치찌개 9,000원", "★제육볶음 11000", "모둠회 시가"
+ *  2) 카카오맵 복사 형식     — "메뉴명 \n (대표) \n (설명) \n 13,000" 처럼 이름과 가격이 다른 줄
+ */
 export function parseMenuLines(text: string): NewMenuItem[] {
   const out: NewMenuItem[] = [];
+  let pending: string[] = [];
+  let pendingSig = false;
+  const push = (name: string, price: number | null, note?: string, sig = false) => {
+    name = name.replace(/[\s.:\-–—…·]+$/, "").trim().slice(0, 40);
+    if (!name || out.some((x) => x.name === name)) return;
+    out.push({ name, price, note, sig });
+  };
+  const flushNoPrice = () => { pending.forEach((n, i) => push(n, null, undefined, pendingSig && i === 0)); pending = []; pendingSig = false; };
+
   for (const raw of text.split(/\r?\n/)) {
-    let line = raw.replace(/[•·▪︎\-–—*]+\s*$/, "").trim();
-    if (!line) continue;
+    let line = raw.replace(/\s+/g, " ").trim();
+    if (!line || NOISE.test(line)) continue;
+    if (SIG.test(line)) { pendingSig = true; continue; }
+
     let sig = false;
-    if (/^[★⭐*]/.test(line) || /\(대표\)|\[대표\]|대표\s*$/.test(line)) { sig = true; line = line.replace(/^[★⭐*]\s*/, "").replace(/\(대표\)|\[대표\]|대표\s*$/, "").trim(); }
-    let price: number | null = null; let note: string | undefined;
-    const m = line.match(/^(.*?)[\s.:\-–—…·]*(\d{1,3}(?:[,，]\d{3})+|\d+(?:\.\d+)?)\s*(만\s*원|천\s*원|원|₩|won|k)?\s*$/i);
-    if (m && m[1].trim()) {
-      let n = parseFloat(m[2].replace(/[,，]/g, ""));
-      const unit = (m[3] ?? "").replace(/\s/g, "").toLowerCase();
-      if (unit === "만원") n *= 10000;
-      else if (unit === "천원" || unit === "k") n *= 1000;
-      else if (n < 100 && /\./.test(m[2])) n *= 1000;          // 4.5 → 4,500 (카페식 표기)
-      else if (n < 100 && !unit) n *= 1000;                     // 9 → 9,000
-      price = Math.round(n);
-      line = m[1].trim();
-    } else if (/\s(시가|변동)$/.test(line)) {
-      note = "시가"; line = line.replace(/\s(시가|변동)$/, "").trim();
+    if (/^[★⭐*]/.test(line) || /\(대표\)|\[대표\]|\s대표$/.test(line)) {
+      sig = true; line = line.replace(/^[★⭐*]\s*/, "").replace(/\(대표\)|\[대표\]|\s대표$/, "").trim();
     }
-    line = line.replace(/[\s.:\-–—…·]+$/, "");
-    if (!line) continue;
-    out.push({ name: line.slice(0, 40), price, note, sig });
+
+    // 가격만 있는 줄 → 바로 앞 메뉴명의 가격 (카카오 형식)
+    const po = line.match(PRICE_ONLY);
+    if (po || MARKET.test(line)) {
+      const price = po ? toPrice(po[1], po[2]) : null;
+      if (pending.length) { push(pending[0], price, po ? undefined : "시가", pendingSig || sig); pending = []; pendingSig = false; }
+      else if (out.length && out[out.length - 1].price == null && !out[out.length - 1].note) { out[out.length - 1].price = price; if (!po) out[out.length - 1].note = "시가"; }
+      continue;
+    }
+
+    // 한 줄에 이름+가격
+    const m = line.match(INLINE);
+    if (m && m[1].trim()) {
+      flushNoPrice();
+      push(m[1], toPrice(m[2], m[3]), undefined, sig);
+      continue;
+    }
+    const mk = line.match(/^(.*\S)\s+(시가|변동|싯가)$/);
+    if (mk) { flushNoPrice(); push(mk[1], null, "시가", sig); continue; }
+
+    // 이름 또는 설명 줄 — 가격이 나오면 첫 줄이 메뉴명, 나머지는 설명으로 버림
+    if (sig) pendingSig = true;
+    pending.push(line);
   }
+  flushNoPrice();
   return out.slice(0, 40);
 }
 

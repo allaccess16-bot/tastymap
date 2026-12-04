@@ -11,6 +11,7 @@ import { Score, StarInput, Stars } from "./Stars";
 import { track } from "@/lib/track";
 import { illustOf } from "@/lib/illust";
 import Menu from "./Menu";
+import { shuttleWalk, timesAt, type StopId } from "@/lib/shuttle";
 import { sourceLinks } from "@/lib/hot";
 
 const NICK_KEY = "cnmap.nickname";
@@ -79,8 +80,8 @@ function ReviewEditor({ v, onDone }: { v: Review; onDone: (changed: boolean) => 
   );
 }
 
-export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onShare, hot, onSources }: {
-  r: Restaurant; no?: number; isAdmin: boolean; onBack: () => void; onChanged: () => void; onEdit: () => void; onShare: () => void; hot?: import("@/lib/hot").HotInfo | null; onSources?: () => void;
+export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onShare, hot, onSources, onShowStop }: {
+  r: Restaurant; no?: number; isAdmin: boolean; onBack: () => void; onChanged: () => void; onEdit: () => void; onShare: () => void; hot?: import("@/lib/hot").HotInfo | null; onSources?: () => void; onShowStop?: (id: StopId) => void;
 }) {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
@@ -296,6 +297,22 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onSh
           </>
         )}
       </section>
+
+      {(() => {
+        const sw = shuttleWalk(r.lat, r.lng);
+        if (!sw) return null;
+        const t = timesAt(sw.stop.id);
+        return (
+          <div className="shuttle-tip">
+            <span className="shuttle-ico" aria-hidden="true">🚌</span>
+            <div>
+              <b>점심 셔틀로 갈 수 있어요</b>
+              <small><button className="link" onClick={() => onShowStop?.(sw.stop.id)}>{sw.stop.name} 정류장</button>에서 도보 약 {sw.walk}분 ({Math.round(sw.m / 10) * 10}m)</small>
+              <small>도착 {t.out[0]}~{t.out[t.out.length - 1]} · 복귀 {t.in[0]}~{t.in[t.in.length - 1]}{sw.stop.id === "nk" ? " (건너편)" : ""}</small>
+            </div>
+          </div>
+        );
+      })()}
 
       <dl className="info">
         {price && (<><dt>금액대</dt><dd>1인 {price.range} <span className="muted">· {price.name}</span></dd></>)}

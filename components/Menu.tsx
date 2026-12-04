@@ -150,14 +150,19 @@ export default function Menu({ r, isAdmin, onZoom }: { r: Restaurant; isAdmin: b
       {!adding ? (
         <div className="menu-actions">
           <button className="btn sm" disabled={!!busy} onClick={() => fileRef.current?.click()}>{busy === "photo" ? "올리는 중…" : "📷 메뉴판 사진 올리기"}</button>
-          <button className="btn sm" onClick={() => setAdding(true)}>✏️ 메뉴 입력</button>
+          <button className="btn sm primary" onClick={() => setAdding(true)}>📋 카카오맵에서 메뉴 가져오기</button>
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
         </div>
       ) : (
         <div className="menu-form">
-          <label>한 줄에 메뉴 하나씩 — <span className="muted">메뉴명 가격</span>
+          <ol className="kakao-steps">
+            <li><a className="btn sm kakao-btn" href={kakaoMenu} target="_blank" rel="noreferrer">카카오맵에서 이 가게 열기 ↗</a></li>
+            <li><b>메뉴</b> 탭의 메뉴 목록을 길게 눌러(PC는 드래그) <b>복사</b></li>
+            <li>아래 칸에 <b>그대로 붙여넣기</b> → 이름·가격이 자동으로 정리돼요</li>
+          </ol>
+          <label>메뉴 붙여넣기 <span className="muted">· 직접 쓸 땐 한 줄에 “메뉴명 가격”</span>
             <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} autoFocus
-              placeholder={"김치찌개 9,000원\n★제육볶음 11000   ← ★는 대표메뉴\n모둠회(중) 시가"} />
+              placeholder={"카카오맵에서 복사한 메뉴를 그대로 붙여넣거나\n김치찌개 9,000원\n★제육볶음 11000   ← ★는 대표메뉴\n모둠회(중) 시가"} />
           </label>
           {parsed.length > 0 && (
             <ul className="menu-list preview">
