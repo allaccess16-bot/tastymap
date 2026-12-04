@@ -1,7 +1,9 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { adminListPending, adminRecomputeDrive, getAdminPass, isDemo, listRestaurants } from "@/lib/data";
+import { adminListPending, adminRecomputeDrive, getAdminPass, isDemo, listHot, listRestaurants } from "@/lib/data";
+import { computeHot, type HotStat } from "@/lib/hot";
+import Criteria from "./Criteria";
 import { AREAS, CATEGORIES, MAKER, PRICES, catMeta, priceOf, type AreaKey } from "@/lib/config";
 import { formatKm, fromHq } from "@/lib/geo";
 import type { Restaurant } from "@/lib/types";
@@ -22,7 +24,7 @@ import { Score } from "./Stars";
 const MapView = dynamic(() => import("./MapView"), { ssr: false, loading: () => <div className="map map-loading">지도를 불러오는 중…</div> });
 
 type Mode = "all" | "lunch" | "dinner" | "group" | "vip";
-type Sort = "no" | "drive" | "rating" | "reviews";
+type Sort = "no" | "hot" | "drive" | "rating" | "reviews";
 
 const MODES: { key: Mode; label: string }[] = [
   { key: "all", label: "전체" },
@@ -55,6 +57,9 @@ export default function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [showKakao, setShowKakao] = useState(false);
   const [showStats, setShowStats] = useState(false);
+  const [criteria, setCriteria] = useState<{ tab: "rules" | "sources"; q?: string } | null>(null);
+  const [hotStats, setHotStats] = useState<HotStat[]>([]);
+  useEffect(() => { listHot().then(setHotStats); }, []);
   const [showPending, setShowPending] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
   const refreshPending = useCallback(() => { adminListPending().then((l) => setPendingCount(l.length)).catch(() => setPendingCount(0)); }, []);
@@ -126,6 +131,8 @@ export default function App() {
   }, [items]);
 
   const selected = useMemo(() => items.find((r) => r.id === selectedId) ?? null, [items, selectedId]);
+  const hot = useMemo(() => computeHot(items, hotStats), [items, hotStats]);
+  const hotList = useMemo(() => items.filter((r) => hot.has(r.id)).sort((a, b) => hot.get(a.id)!.rank - hot.get(b.id)!.rank), [items, hot]);
 
   const filtered = useMemo(() => {
     const kw = q.trim().toLowerCase();
@@ -145,8 +152,9 @@ export default function App() {
       sort === "rating" ? b.avg_rating - a.avg_rating || (b.kakao_rating ?? 0) - (a.kakao_rating ?? 0)
       : sort === "reviews" ? b.review_count - a.review_count || b.avg_rating - a.avg_rating
       : sort === "drive" ? driveOf(a) - driveOf(b) || fromHq(a.lat, a.lng) - fromHq(b.lat, b.lng)
+      : sort === "hot" ? (hot.get(b.id)?.score ?? 0) - (hot.get(a.id)?.score ?? 0) || (b.kakao_rating ?? 0) - (a.kakao_rating ?? 0)
       : numbers[a.id] - numbers[b.id]);
-  }, [items, q, area, cats, prices, mode, sort, numbers]);
+  }, [items, q, area, cats, prices, mode, sort, numbers, hot]);
 
   const select = (r: Restaurant) => {
     track("place", r.id);
@@ -193,13 +201,14 @@ export default function App() {
           <header className="brand">
             <img className="brand-logo" src="/hana-logo.svg" alt="하나금융그룹" />
             <h1>청라 맛집 <span>가이드맵</span></h1>
-            <p>HQ 반경 10km · {items.length}곳 · 리뷰 {totalReviews}개</p>
+            <p>HQ 반경 10km · {items.length}곳 · 리뷰 {totalReviews}개 · <button className="criteria-link" onClick={() => setCriteria({ tab: "rules" })}>ⓘ 선정 기준·출처</button></p>
           </header>
           {error && <p className="err pad">데이터를 불러오지 못했습니다: {error}</p>}
 
           {view === "detail" && selected ? (
             <Detail r={selected} no={numbers[selected.id]} isAdmin={isAdmin} onBack={back} onChanged={reload} onEdit={() => setView("edit")}
-              onShare={() => setShare({ kind: "place", r: selected })} />
+              onShare={() => setShare({ kind: "place", r: selected })}
+              hot={hot.get(selected.id) ?? null} onSources={() => setCriteria({ tab: "sources", q: selected.name })} />
           ) : view === "edit" && selected && isAdmin ? (
             <EditPlace r={selected} onCancel={() => setView("detail")}
               onSaved={async () => { await reload(); setView("detail"); }}
@@ -219,6 +228,25 @@ export default function App() {
                 <span className="rec-cta-go">추천받기</span>
               </button>
 
+              {hotList.length > 0 && (
+                <section className="hot-strip">
+                  <div className="hot-head"><b>🔥 지금 뜨는 곳</b><button className="link small" onClick={() => setCriteria({ tab: "rules" })}>기준 보기</button></div>
+                  <div className="hot-scroll">
+                    {hotList.map((r) => {
+                      const h = hot.get(r.id)!;
+                      return (
+                        <button key={r.id} className="hot-card" onClick={() => select(r)} style={{ ["--c" as any]: catMeta(r.category).color }}>
+                          <span className="hot-rank">{h.rank}</span>
+                          <span className={`hot-img${r.photo_thumb_url ? " photo" : ""}`}><img src={r.photo_thumb_url ?? illustOf(r)} alt="" loading="lazy" /></span>
+                          <b>{r.name}</b>
+                          <small>{h.reasons[0] ?? "인기"}</small>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+
               <div className="filters">
                 <input className="search" type="search" placeholder="상호, 메뉴, 태그 검색" value={q} onChange={(e) => setQ(e.target.value)} />
                 <div className="seg5" role="tablist">
@@ -232,6 +260,7 @@ export default function App() {
                   </button>
                   <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="정렬">
                     <option value="no">가이드 번호순</option>
+                    <option value="hot">🔥 인기순</option>
                     <option value="drive">차로 가까운 순</option>
                     <option value="rating">평점 높은 순</option>
                     <option value="reviews">리뷰 많은 순</option>
@@ -274,13 +303,19 @@ export default function App() {
                   const p = priceOf(r.price_level);
                   return (
                     <li key={r.id}>
-                      <button className="card" onClick={() => select(r)} style={{ ["--c" as any]: m.color }}>
+                      <button className={`card${hot.has(r.id) ? " is-hot" : ""}`} onClick={() => select(r)} style={{ ["--c" as any]: m.color }}>
                         <span className={`avatar${r.photo_thumb_url ? " has-photo" : " illust"}`}><img src={r.photo_thumb_url ?? illustOf(r)} alt="" loading="lazy" /><i>{numbers[r.id]}</i></span>
                         <span className="card-body">
                           <span className="li-top">
                             <strong>{r.name}</strong>
                             {r.good_for_vip && <span className="crown" title="접대·VIP 추천">👑</span>}
                           </span>
+                          {(hot.has(r.id) || r.tags?.includes("카카오 랭킹")) && (
+                            <span className="li-badges">
+                              {hot.has(r.id) && <span className="hot-badge" title={hot.get(r.id)!.reasons.join(" · ")}>🔥 HOT</span>}
+                              {r.tags?.includes("카카오 랭킹") && <span className="rank-badge">🏆 카카오 랭킹</span>}
+                            </span>
+                          )}
                           <span className="li-meta">
                             {r.category}{p ? ` · ${p.label}` : ""}{r.subcategory ? ` · ${r.subcategory}` : ""}
                           </span>
@@ -306,6 +341,7 @@ export default function App() {
           <footer className="panel-foot">
             <span>{MAKER}<br /><span className="credit">일러스트: Microsoft Fluent Emoji (MIT)</span></span>
             <span className="foot-links">
+              <button className="link" onClick={() => setCriteria({ tab: "rules" })}>선정 기준</button>
               <a className="link" href="/poster" target="_blank" rel="noreferrer">QR 포스터</a>
               <button className="link" onClick={() => setShowAdmin(true)}>{isAdmin ? "관리자 메뉴" : "관리자"}</button>
             </span>
@@ -315,6 +351,7 @@ export default function App() {
           <MapView
             restaurants={filtered.some((r) => r.id === selected?.id) || !selected ? filtered : [...filtered, selected]}
             numbers={numbers}
+            hotIds={hot}
             guide={guide}
             selected={view === "detail" || view === "edit" ? selected : null}
             onSelect={select}
@@ -335,6 +372,7 @@ export default function App() {
         onPending={() => { setShowAdmin(false); setShowPending(true); }} pendingCount={pendingCount}
         onStats={() => { setShowAdmin(false); setShowStats(true); }} />}
       {showStats && isAdmin && <StatsModal onClose={() => setShowStats(false)} />}
+      {criteria && <Criteria items={items} hot={hot} initialTab={criteria.tab} initialQuery={criteria.q} onClose={() => setCriteria(null)} onOpen={(r) => { setCriteria(null); select(r); }} />}
       {showPending && isAdmin && <Pending onClose={() => { setShowPending(false); refreshPending(); }} onChanged={() => { reload(); refreshPending(); }} />}
       {showKakao && isAdmin && <KakaoBulk items={items} onClose={() => setShowKakao(false)} onSaved={reload} />}
     </div>

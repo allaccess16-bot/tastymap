@@ -23,7 +23,7 @@
 2. **SQL Editor**에서 순서대로 실행
    1. `supabase/schema.sql` — 테이블, RLS, 집계 뷰, 리뷰 작성/삭제 함수
    2. `supabase/seed.sql` — 초기 맛집 22곳
-   3. `supabase/migrations/002_drive_kakao_admin.sql`, `003_photos.sql`, `004_review_photos.sql`, `005_approval.sql`, `006_events_stats.sql` — 이동시간·카카오 평점 컬럼, 관리자 함수 (파일 상단 주석대로 관리자 비밀번호 설정)
+   3. `supabase/migrations/002_drive_kakao_admin.sql`, `003_photos.sql`, `004_review_photos.sql`, `005_approval.sql`, `006_events_stats.sql`, `007_hot_stats.sql` — 이동시간·카카오 평점 컬럼, 관리자 함수 (파일 상단 주석대로 관리자 비밀번호 설정)
 3. **Project Settings → API**에서 `Project URL`, `anon public` 키 복사
 
 ## 2. 로컬 실행

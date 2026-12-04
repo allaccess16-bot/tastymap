@@ -10,6 +10,7 @@ import type { Restaurant, Review } from "@/lib/types";
 import { Score, StarInput, Stars } from "./Stars";
 import { track } from "@/lib/track";
 import { illustOf } from "@/lib/illust";
+import { sourceLinks } from "@/lib/hot";
 
 const NICK_KEY = "cnmap.nickname";
 
@@ -77,8 +78,8 @@ function ReviewEditor({ v, onDone }: { v: Review; onDone: (changed: boolean) => 
   );
 }
 
-export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onShare }: {
-  r: Restaurant; no?: number; isAdmin: boolean; onBack: () => void; onChanged: () => void; onEdit: () => void; onShare: () => void;
+export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onShare, hot, onSources }: {
+  r: Restaurant; no?: number; isAdmin: boolean; onBack: () => void; onChanged: () => void; onEdit: () => void; onShare: () => void; hot?: import("@/lib/hot").HotInfo | null; onSources?: () => void;
 }) {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
@@ -255,7 +256,14 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onSh
       </div>
       <p className="hint tight">🚗 HQ 출발, 평일 11:30~13:00 교통 기준 · 직선거리 {formatKm(dist)}{drive?.source !== "kakao" ? " · 추정치는 도로 경로에 점심 혼잡을 가정해 보정한 값" : ""}</p>
 
+      {hot && (
+        <div className="hot-banner">
+          <span className="hot-banner-fire">🔥</span>
+          <span><b>지금 뜨는 곳 {hot.rank}위</b><small>{hot.reasons.join(" · ")}</small></span>
+        </div>
+      )}
       <div className="badges">
+        {r.tags?.includes("카카오 랭킹") && <span className="badge rank">🏆 카카오 랭킹</span>}
         {r.meal_times?.includes("lunch") && <span className="badge">☀️ 점심</span>}
         {r.meal_times?.includes("dinner") && <span className="badge">🌙 저녁</span>}
         {r.good_for_vip && <span className="badge vip">👑 접대·VIP</span>}
@@ -295,6 +303,16 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onSh
         {r.phone && (<><dt>전화</dt><dd><a href={`tel:${r.phone}`}>{r.phone}</a></dd></>)}
         {r.description && (<><dt>메모</dt><dd>{r.description}</dd></>)}
         {r.tags?.length > 0 && (<><dt>태그</dt><dd>{r.tags.map((t) => <span key={t} className="tag">#{t}</span>)}</dd></>)}
+        <dt>출처</dt>
+        <dd className="src-dd">
+          {r.source
+            ? sourceLinks(r.name, r.source).map((l) => l.url
+              ? <a key={l.label} className="src-chip" href={l.url} target="_blank" rel="noreferrer">{l.label} ↗</a>
+              : <span key={l.label} className="src-chip">{l.label}</span>)
+            : <span className="src-chip">동료 추천{r.created_by && r.created_by !== "seed" ? ` · ${r.created_by}` : ""} (관리자 승인)</span>}
+          {r.kakao_checked_at && <span className="muted small"> · 카카오 평점 {r.kakao_checked_at.slice(2).replaceAll("-", ".")} 확인</span>}
+          {onSources && <button className="link small" onClick={onSources}>선정 기준</button>}
+        </dd>
       </dl>
       <p className="hint">{!r.location_verified && "지도 핀은 대략 위치일 수 있어요. "}영업시간·전화번호는 바뀔 수 있으니 방문 전 확인하세요.</p>
 

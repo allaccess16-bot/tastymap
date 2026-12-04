@@ -216,3 +216,10 @@ export async function adminStats(): Promise<AdminStats> {
   if (!data) throw new Error("권한이 없습니다 (비밀번호 변경 여부 확인)");
   return data as AdminStats;
 }
+
+export async function listHot(): Promise<import("./hot").HotStat[]> {
+  if (!sb) return [];
+  const { data, error } = await sb.rpc("hot_stats");
+  if (error) return [];
+  return (data ?? []) as import("./hot").HotStat[];
+}

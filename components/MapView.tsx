@@ -39,13 +39,13 @@ function landmarkIcon(name: string, emoji: string) {
   return L.divIcon({ className: "", html: `<div class="landmark"><span>${emoji}</span>${name}</div>`, iconSize: [0, 0], iconAnchor: [0, 0] });
 }
 
-function pinIcon(r: Restaurant, no: number | undefined, active: boolean) {
+function pinIcon(r: Restaurant, no: number | undefined, active: boolean, hot = false) {
   const m = catMeta(r.category);
   const rating = r.review_count ? `<span class="pin-rate">★${r.avg_rating.toFixed(1)}</span>` : "";
   return L.divIcon({
     className: "",
-    html: `<div class="pin${active ? " active" : ""}${r.location_verified ? "" : " approx"}" style="--c:${m.color}">
-      <div class="pin-bubble ${r.photo_thumb_url ? "photo" : "illust"}"><img src="${r.photo_thumb_url ?? illustOf(r)}" alt="" />${no != null ? `<i class="pin-no">${no}</i>` : ""}${r.good_for_vip ? '<i class="pin-vip">👑</i>' : ""}</div>
+    html: `<div class="pin${active ? " active" : ""}${hot ? " hot" : ""}${r.location_verified ? "" : " approx"}" style="--c:${m.color}">
+      <div class="pin-bubble ${r.photo_thumb_url ? "photo" : "illust"}"><img src="${r.photo_thumb_url ?? illustOf(r)}" alt="" />${no != null ? `<i class="pin-no">${no}</i>` : ""}${r.good_for_vip ? '<i class="pin-vip">👑</i>' : ""}${hot ? '<i class="pin-hot">🔥</i>' : ""}</div>
       ${rating}
     </div>`,
     iconSize: [44, 52],
@@ -158,6 +158,7 @@ function HqCompass() {
 export default function MapView(props: {
   restaurants: Restaurant[];
   numbers: Record<string, number>;
+  hotIds?: Map<string, unknown>;
   guide: boolean;
   selected: Restaurant | null;
   onSelect: (r: Restaurant) => void;
@@ -165,7 +166,7 @@ export default function MapView(props: {
   picked: { lat: number; lng: number; src?: string } | null;
   onPick: (lat: number, lng: number) => void;
 }) {
-  const { restaurants, numbers, guide, selected, onSelect, picking, picked, onPick } = props;
+  const { restaurants, numbers, hotIds, guide, selected, onSelect, picking, picked, onPick } = props;
   return (
     <MapContainer center={[HQ.lat, HQ.lng]} zoom={14} className="map" zoomControl={false} attributionControl>
       <TileLayer
@@ -194,8 +195,8 @@ export default function MapView(props: {
         <Marker
           key={r.id}
           position={[r.lat, r.lng]}
-          icon={pinIcon(r, numbers[r.id], selected?.id === r.id)}
-          zIndexOffset={selected?.id === r.id ? 900 : 0}
+          icon={pinIcon(r, numbers[r.id], selected?.id === r.id, hotIds?.has(r.id))}
+          zIndexOffset={selected?.id === r.id ? 900 : hotIds?.has(r.id) ? 300 : 0}
           eventHandlers={{ click: () => !picking && onSelect(r) }}
         >
           <Tooltip direction="top" offset={[0, -46]} className="soft-tip">{numbers[r.id] ? `${numbers[r.id]}. ` : ""}{r.name}</Tooltip>
