@@ -39,29 +39,53 @@ function landmarkIcon(name: string, emoji: string) {
   return L.divIcon({ className: "", html: `<div class="landmark"><span>${emoji}</span>${name}</div>`, iconSize: [0, 0], iconAnchor: [0, 0] });
 }
 
+/* 같은 모양의 아이콘은 재사용 — 매 렌더마다 새로 만들면 핀 DOM이 교체돼 깜빡이고 탭이 씹힘 */
+const iconCache = new Map<string, L.DivIcon>();
+function cachedIcon(html: string, size: [number, number], anchor: [number, number]) {
+  let ic = iconCache.get(html);
+  if (!ic) {
+    if (iconCache.size > 600) iconCache.clear();
+    ic = L.divIcon({ className: "", html, iconSize: size, iconAnchor: anchor });
+    iconCache.set(html, ic);
+  }
+  return ic;
+}
+
 function pinIcon(r: Restaurant, no: number | undefined, active: boolean, hot = false) {
   const m = catMeta(r.category);
   const rating = r.review_count ? `<span class="pin-rate">★${r.avg_rating.toFixed(1)}</span>` : "";
-  return L.divIcon({
-    className: "",
-    html: `<div class="pin${active ? " active" : ""}${hot ? " hot" : ""}${r.location_verified ? "" : " approx"}" style="--c:${m.color}">
+  return cachedIcon(`<div class="pin${active ? " active" : ""}${hot ? " hot" : ""}${r.location_verified ? "" : " approx"}" style="--c:${m.color}">
       <div class="pin-bubble ${r.photo_thumb_url ? "photo" : "illust"}"><img src="${r.photo_thumb_url ?? illustOf(r)}" alt="" />${no != null ? `<i class="pin-no">${no}</i>` : ""}${r.good_for_vip ? '<i class="pin-vip">👑</i>' : ""}${hot ? '<i class="pin-hot">🔥</i>' : ""}</div>
       ${rating}
-    </div>`,
-    iconSize: [44, 52],
-    iconAnchor: [22, 48],
-  });
+    </div>`, [44, 52], [22, 48]);
+}
+const zoneIcons = Object.fromEntries((Object.keys(AREAS) as AreaKey[]).map((k) => [k, zoneIcon(k)])) as Record<AreaKey, L.DivIcon>;
+const landmarkIcons = LANDMARKS.map((l) => landmarkIcon(l.name, l.emoji));
+
+const isTouch = () => typeof window !== "undefined" && window.matchMedia("(hover: none)").matches;
+const isMobileW = () => typeof window !== "undefined" && window.innerWidth <= DESKTOP;
+
+/** 가까우면 부드럽게 패닝, 멀거나 줌 차이가 크면 짧게 날아가기. 이미 충분히 확대돼 있으면 줌은 유지 */
+function smoothTo(map: L.Map, latlng: L.LatLngExpression, minZoom: number) {
+  const cur = map.getZoom();
+  const z = cur >= minZoom - 1 ? cur : minZoom;
+  const dest = offsetCenter(map, latlng, z);
+  const dist = map.getCenter().distanceTo(dest);
+  if (z === cur && dist < 15) return;
+  if (z === cur && dist < 4000) { map.panTo(dest, { animate: true, duration: 0.45, easeLinearity: 0.3 }); return; }
+  map.flyTo(dest, z, { duration: dist < 3000 ? 0.5 : 0.8, easeLinearity: 0.3 });
 }
 
 function Init() {
   const map = useMap();
   useEffect(() => {
     const el = map.getContainer();
-    const upd = () => { const z = map.getZoom(); el.classList.toggle("z-far", z <= 13); el.classList.toggle("z-mid", z === 14); };
+    const upd = () => { const z = map.getZoom(); el.classList.toggle("z-far", z < 13.5); el.classList.toggle("z-mid", z >= 13.5 && z < 14.5); };
     upd(); map.on("zoomend", upd);
-    const ro = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    let raf = 0;
+    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => map.invalidateSize({ pan: false, debounceMoveend: true })); });
     ro.observe(el);
-    return () => { map.off("zoomend", upd); ro.disconnect(); };
+    return () => { map.off("zoomend", upd); ro.disconnect(); cancelAnimationFrame(raf); };
   }, [map]);
   useEffect(() => {
     const z = window.innerWidth <= DESKTOP ? 13 : 14;
@@ -72,11 +96,14 @@ function Init() {
 
 function FlyTo({ target }: { target: Restaurant | null }) {
   const map = useMap();
+  const key = target ? `${target.id}|${target.lat}|${target.lng}` : "";
   useEffect(() => {
     if (!target) return;
-    const z = Math.max(map.getZoom(), 16);
-    map.flyTo(offsetCenter(map, [target.lat, target.lng], z), z, { duration: 0.7 });
-  }, [target, map]);
+    // 모바일은 바텀시트 높이 애니메이션(0.28s)이 끝난 뒤 이동해야 중심이 안 틀어짐
+    const t = setTimeout(() => smoothTo(map, [target.lat, target.lng], 16), isMobileW() ? 300 : 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, map]);
   return null;
 }
 
@@ -85,8 +112,8 @@ function FlyToPicked({ picked }: { picked: { lat: number; lng: number; src?: str
   const map = useMap();
   useEffect(() => {
     if (!picked || picked.src === "map") return;
-    const z = Math.max(map.getZoom(), 16);
-    map.flyTo(offsetCenter(map, [picked.lat, picked.lng], z), z, { duration: 0.7 });
+    const t = setTimeout(() => smoothTo(map, [picked.lat, picked.lng], 16), isMobileW() ? 300 : 0);
+    return () => clearTimeout(t);
   }, [picked, map]);
   return null;
 }
@@ -129,15 +156,14 @@ function HqCompass() {
       const c = map.getCenter();
       setState({ visible: inside, x: cx + Math.cos(angle) * t, y: cy + Math.sin(angle) * t, angle, km: formatKm(fromHq(c.lat, c.lng)) });
     };
+    let raf = 0;
+    const onMove = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; update(); }); };
     update();
-    map.on("move zoom resize", update);
-    return () => { map.off("move zoom resize", update); };
+    map.on("move zoom resize", onMove);
+    return () => { map.off("move zoom resize", onMove); cancelAnimationFrame(raf); };
   }, [map]);
 
-  const goHq = () => {
-    const z = Math.max(map.getZoom(), 15);
-    map.flyTo(offsetCenter(map, [HQ.lat, HQ.lng], z), z, { duration: 0.7 });
-  };
+  const goHq = () => smoothTo(map, [HQ.lat, HQ.lng], 15);
 
   return (
     <div ref={ref}>
@@ -155,6 +181,9 @@ function HqCompass() {
   );
 }
 
+/* HQ 반경 10km보다 조금 넉넉하게 — 지도가 엉뚱한 곳으로 밀려나가지 않게 */
+const BOUNDS = L.latLngBounds([HQ.lat - 0.2, HQ.lng - 0.26], [HQ.lat + 0.2, HQ.lng + 0.26]);
+
 export default function MapView(props: {
   restaurants: Restaurant[];
   numbers: Record<string, number>;
@@ -167,8 +196,14 @@ export default function MapView(props: {
   onPick: (lat: number, lng: number) => void;
 }) {
   const { restaurants, numbers, hotIds, guide, selected, onSelect, picking, picked, onPick } = props;
+  // 터치 기기는 툴팁이 탭마다 남아 화면을 가려서 끔 (마우스에서만 이름 미리보기)
+  const [touch, setTouch] = useState(false);
+  useEffect(() => setTouch(isTouch()), []);
   return (
-    <MapContainer center={[HQ.lat, HQ.lng]} zoom={14} className="map" zoomControl={false} attributionControl>
+    <MapContainer center={[HQ.lat, HQ.lng]} zoom={14} className="map" zoomControl={false} attributionControl
+      zoomSnap={0.5} zoomDelta={0.5} wheelPxPerZoomLevel={110} wheelDebounceTime={30}
+      minZoom={11} maxZoom={19} maxBounds={BOUNDS} maxBoundsViscosity={0.85}
+      bounceAtZoomLimits={false} inertiaDeceleration={2600} tapTolerance={18}>
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://www.hotosm.org/">HOT</a>'
         url="https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png"
@@ -186,10 +221,10 @@ export default function MapView(props: {
       })}
       {(Object.keys(AREAS) as AreaKey[]).filter((k) => AREAS[k].r > 0 && k !== "hq").map((k) => {
         const z = AREAS[k];
-        return <Marker key={`zs-${k}`} position={[z.lat + (z.r / 111000) * 0.92, z.lng]} icon={zoneIcon(k)} interactive={false} zIndexOffset={-500} />;
+        return <Marker key={`zs-${k}`} position={[z.lat + (z.r / 111000) * 0.92, z.lng]} icon={zoneIcons[k]} interactive={false} zIndexOffset={-500} />;
       })}
-      {LANDMARKS.map((l) => (
-        <Marker key={l.name} position={[l.lat, l.lng]} icon={landmarkIcon(l.name, l.emoji)} interactive={false} zIndexOffset={-600} />
+      {LANDMARKS.map((l, i) => (
+        <Marker key={l.name} position={[l.lat, l.lng]} icon={landmarkIcons[i]} interactive={false} zIndexOffset={-600} />
       ))}
       {restaurants.map((r) => (
         <Marker
@@ -199,7 +234,7 @@ export default function MapView(props: {
           zIndexOffset={selected?.id === r.id ? 900 : hotIds?.has(r.id) ? 300 : 0}
           eventHandlers={{ click: () => !picking && onSelect(r) }}
         >
-          <Tooltip direction="top" offset={[0, -46]} className="soft-tip">{numbers[r.id] ? `${numbers[r.id]}. ` : ""}{r.name}</Tooltip>
+          {!touch && <Tooltip direction="top" offset={[0, -46]} className="soft-tip">{numbers[r.id] ? `${numbers[r.id]}. ` : ""}{r.name}</Tooltip>}
         </Marker>
       ))}
       {/* HQ는 항상 최상단에 표시 */}

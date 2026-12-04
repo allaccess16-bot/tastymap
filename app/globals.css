@@ -357,7 +357,7 @@ label.check { margin-top: 10px; }
 .pin.approx .pin-bubble { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 50%, white), 0 6px 14px rgba(38,33,29,.18); }
 .pin.approx .pin-bubble::after { border-top-color: color-mix(in srgb, var(--c) 50%, white); }
 .pin-rate { position: absolute; top: 46px; white-space: nowrap; font-size: 10px; font-weight: 800; color: var(--ink); background: #fff; border-radius: 999px; padding: 0 6px; box-shadow: var(--shadow-sm), 0 0 0 1px var(--line); }
-.pin:hover { transform: scale(1.1); }
+@media (hover: hover) { .pin:hover { transform: scale(1.1); } }
 .pin.active { transform: scale(1.3); z-index: 1000; }
 .pin.active .pin-bubble { box-shadow: 0 0 0 3px var(--c), 0 0 0 8px color-mix(in srgb, var(--c) 25%, transparent), 0 8px 18px rgba(38,33,29,.3); }
 
@@ -414,7 +414,8 @@ label.check { margin-top: 10px; }
     transition: top .28s cubic-bezier(.2,.8,.2,1);
   }
   .panel.dragging { transition: none; }
-  .sheet-grip { display: block; position: sticky; top: 0; z-index: 3; flex: none; height: 26px; margin-bottom: -6px; touch-action: none; cursor: grab;
+  .panel { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .sheet-grip { display: block; position: sticky; top: 0; z-index: 3; flex: none; height: 30px; margin-bottom: -10px; touch-action: none; cursor: grab;
     background: linear-gradient(var(--surface) 70%, rgba(255,255,255,0)); border-radius: 22px 22px 0 0; }
   .sheet-grip span { display: block; width: 44px; height: 5px; border-radius: 5px; background: var(--line-2); margin: 10px auto 0; }
   .app.sheet-full .filters { top: 20px; }
@@ -802,3 +803,10 @@ a.src-chip:hover { box-shadow: inset 0 0 0 1px var(--brand); color: var(--brand-
 .src-chip.peer { background: var(--brand-soft); color: var(--brand-d); box-shadow: none; }
 .cr-meta { font-size: 11.5px; color: var(--muted); }
 @media (max-width: 600px) { .cr-dl { grid-template-columns: 1fr; gap: 2px; } .cr-dl dd { margin-bottom: 6px; } }
+
+/* 지도 조작감 */
+.map { touch-action: none; }
+.leaflet-container { -webkit-tap-highlight-color: transparent; }
+.leaflet-marker-icon { -webkit-user-select: none; user-select: none; }
+.leaflet-zoom-anim .pin { transition: none; }
+@media (prefers-reduced-motion: reduce) { .pin, .panel, .map-wrap { transition: none !important; } .hot-banner-fire, .pin-hot { animation: none; } }

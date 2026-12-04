@@ -68,7 +68,9 @@ export default function App() {
   /* 모바일 바텀시트: peek(지도 크게) · half · full(목록 크게) */
   const [snap, setSnap] = useState<"peek" | "half" | "full">("half");
   const panelRef = useRef<HTMLElement>(null);
-  const drag = useRef<{ y: number; top: number; moved: boolean } | null>(null);
+  const drag = useRef<{ y: number; top: number; moved: boolean; vy: number; ly: number; lt: number } | null>(null);
+  const listScroll = useRef(0);
+  const listSnap = useRef<"peek" | "half" | "full" | null>(null);
   const isMobile = () => typeof window !== "undefined" && window.innerWidth <= 820;
 
   const snapTops = () => {
@@ -78,7 +80,7 @@ export default function App() {
   const onGripDown = (e: React.PointerEvent) => {
     if (!isMobile() || !panelRef.current) return;
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
-    drag.current = { y: e.clientY, top: panelRef.current.getBoundingClientRect().top, moved: false };
+    drag.current = { y: e.clientY, top: panelRef.current.getBoundingClientRect().top, moved: false, vy: 0, ly: e.clientY, lt: e.timeStamp };
     panelRef.current.classList.add("dragging");
   };
   const onGripMove = (e: React.PointerEvent) => {
@@ -86,8 +88,13 @@ export default function App() {
     if (!d || !el) return;
     const dy = e.clientY - d.y;
     if (Math.abs(dy) > 4) d.moved = true;
+    const dt = e.timeStamp - d.lt;
+    if (dt > 0) { d.vy = 0.7 * ((e.clientY - d.ly) / dt) + 0.3 * d.vy; d.ly = e.clientY; d.lt = e.timeStamp; }
     const t = snapTops();
-    el.style.top = `${Math.min(t.peek, Math.max(t.full, d.top + dy))}px`;
+    const raw = d.top + dy;
+    // 끝에서는 고무줄처럼 살짝만 늘어나게
+    const top = raw < t.full ? t.full - (t.full - raw) * 0.25 : raw > t.peek ? t.peek + (raw - t.peek) * 0.25 : raw;
+    el.style.top = `${top}px`;
   };
   const onGripUp = (e: React.PointerEvent) => {
     const d = drag.current; const el = panelRef.current;
@@ -99,6 +106,13 @@ export default function App() {
     if (!d.moved) { setSnap((s) => (s === "full" ? "half" : s === "half" ? "full" : "half")); return; }
     const top = d.top + (e.clientY - d.y);
     const order = (["full", "half", "peek"] as const);
+    // 빠르게 튕기면(플릭) 그 방향의 다음 단계로, 아니면 가장 가까운 단계로
+    if (Math.abs(d.vy) > 0.45 && e.timeStamp - d.lt < 120) {
+      const cur = order.reduce((best, k) => (Math.abs(t[k] - d.top) < Math.abs(t[best] - d.top) ? k : best), "half" as (typeof order)[number]);
+      const i = order.indexOf(cur) + (d.vy > 0 ? 1 : -1);
+      setSnap(order[Math.max(0, Math.min(2, i))]);
+      return;
+    }
     setSnap(order.reduce((best, k) => (Math.abs(t[k] - top) < Math.abs(t[best] - top) ? k : best), "half" as (typeof order)[number]));
   };
   const onPanelScroll = (e: React.UIEvent<HTMLElement>) => {
@@ -157,6 +171,7 @@ export default function App() {
   }, [items, q, area, cats, prices, mode, sort, numbers, hot]);
 
   const select = (r: Restaurant) => {
+    if (view === "list") { listScroll.current = panelRef.current?.scrollTop ?? 0; listSnap.current = snap; }
     track("place", r.id);
     setSelectedId(r.id);
     setView("detail");
@@ -169,6 +184,9 @@ export default function App() {
     setView("list");
     setSelectedId(null);
     history.replaceState(null, "", location.pathname);
+    // 상세 보기 전 목록 위치·시트 높이로 복귀
+    if (isMobile() && listSnap.current) setSnap(listSnap.current);
+    requestAnimationFrame(() => panelRef.current?.scrollTo({ top: listScroll.current }));
   };
   const toggle = <T,>(set: React.Dispatch<React.SetStateAction<T[]>>) => (v: T) =>
     set((xs) => (xs.includes(v) ? xs.filter((x) => x !== v) : [...xs, v]));
