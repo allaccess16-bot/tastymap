@@ -1,4 +1,4 @@
-# 운영 DB 지문 (scripts/db/fingerprint-summary.sql), 2026-12-07 11:5x UTC, 마이그레이션 010까지 적용 상태
+# 운영 DB 지문 (scripts/db/fingerprint-summary.sql), 2026-12-07 11:5x UTC, UPTO=010 (마이그레이션 010까지 적용 상태)
 col|119|7b9768577da60e11d18463acc9acb7c2
 con|56|5965683698132df41aa87961025ba111
 fn|25|2bcae5192ec69ce2e5d829dbb1418dee

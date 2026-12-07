@@ -3,8 +3,9 @@
 set -euo pipefail
 DB=${1:-tastymap_local}; UPTO=${2:-999}
 cd "$(dirname "$0")/../.."
+export PGOPTIONS="-c client_min_messages=warning"
 PSQL="psql -v ON_ERROR_STOP=1 -q -X"
-dropdb --if-exists "$DB"; createdb "$DB"
+dropdb --if-exists "$DB" 2>/dev/null || true; createdb "$DB"
 $PSQL -d "$DB" -f scripts/db/supabase-shim.sql
 $PSQL -d "$DB" -f supabase/schema.sql
 for f in supabase/migrations/*.sql; do
