@@ -935,3 +935,91 @@ a.src-chip:hover { box-shadow: inset 0 0 0 1px var(--brand); color: var(--brand-
 .menu-bulk .mb-filter { flex: 1 1 220px; display: flex; }
 .menu-bulk .mb-filter button { flex: 1; white-space: nowrap; }
 .kb-list .menu-list li { padding: 0; margin: 0; border: 0; box-shadow: none; background: none; border-radius: 0; }
+
+/* ========== 고급 홍보 포스터 (A4) ========== */
+.poster.lx {
+  --g1: #0f4a40; --g2: #0a342d; --gold: #c9a96e; --gold-l: #ead7a8; --ivory: #fbf7ef;
+  padding: 0; height: 297mm; min-height: 0; background: var(--ivory); background-image: none; color: #1f2a27;
+  font-family: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+}
+.lx-hero { position: relative; height: 126mm; flex: none; padding: 13mm 16mm 0; color: var(--ivory); overflow: visible;
+  background:
+    radial-gradient(90mm 70mm at 100% 0%, rgba(201,169,110,.22), transparent 70%),
+    radial-gradient(70mm 60mm at 0% 100%, rgba(255,255,255,.06), transparent 70%),
+    linear-gradient(160deg, var(--g1) 0%, var(--g2) 65%, #082923 100%); }
+.lx-hero::after { content: ""; position: absolute; left: 16mm; right: 16mm; bottom: 0; height: .3mm; background: linear-gradient(90deg, var(--gold), transparent); }
+.lx-top { display: flex; justify-content: space-between; align-items: center; width: 112mm; }
+.lx-top img { height: 7.5mm; }
+.lx-top span { font-size: 8.5pt; font-weight: 600; letter-spacing: .06em; color: var(--gold-l); border: .25mm solid rgba(201,169,110,.7); padding: 1.4mm 3.6mm; border-radius: 999px; }
+.lx-kicker { margin: 13mm 0 0; font-size: 8.5pt; font-weight: 600; letter-spacing: .45em; color: var(--gold); }
+.lx-title { margin: 3mm 0 0; font-family: "Noto Serif KR", serif; font-weight: 900; font-size: 50pt; line-height: 1.1; letter-spacing: -.02em; color: var(--ivory); }
+.lx-title em { font-style: normal; background: linear-gradient(100deg, #f1e0b5 0%, #c9a05a 50%, #f3e3ba 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lx-lead { margin: 5mm 0 0; font-size: 11.5pt; line-height: 1.7; color: rgba(251,247,239,.8); letter-spacing: -.01em; }
+.lx-stats { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; width: 112mm; margin: 8mm 0 0; padding-top: 4mm; border-top: .25mm solid rgba(201,169,110,.45); }
+.lx-stats div { display: grid; gap: .5mm; }
+.lx-stats dt { font-family: "Noto Serif KR", serif; font-weight: 700; font-size: 21pt; line-height: 1; color: var(--gold-l); }
+.lx-stats dt small { font-size: 11pt; margin-left: .5mm; }
+.lx-stats dd { margin: 0; font-size: 8pt; letter-spacing: .04em; color: rgba(251,247,239,.7); }
+.lx-phone { position: absolute; right: 15mm; top: 20mm; width: 63mm; margin: 0; padding: 2mm; border-radius: 9mm; background: #0d0f0f; z-index: 2;
+  box-shadow: 0 0 0 .5mm rgba(201,169,110,.55), 0 14mm 26mm rgba(0,0,0,.42), 0 3mm 8mm rgba(0,0,0,.25); }
+.lx-phone img { display: block; width: 100%; border-radius: 7.2mm; }
+.lx-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 63mm; gap: 9mm; padding: 9mm 15mm 0 16mm; min-height: 0; }
+.lx-sec { margin: 0 0 3mm; font-size: 7.5pt; font-weight: 700; letter-spacing: .38em; color: #a5874f; }
+.lx-sec.light { color: var(--gold); }
+.lx-feat { list-style: none; margin: 0; padding: 0; display: grid; gap: 3.1mm; }
+.lx-feat li { display: grid; grid-template-columns: 10mm minmax(0, 1fr); align-items: baseline; padding-bottom: 3.1mm; border-bottom: .2mm solid #e6dccb; }
+.lx-feat li:last-child { border-bottom: 0; padding-bottom: 0; }
+.lx-feat i { font-style: normal; font-family: "Noto Serif KR", serif; font-weight: 700; font-size: 12pt; color: #b08f52; }
+.lx-feat b { display: block; font-size: 12pt; font-weight: 800; letter-spacing: -.02em; color: #12352f; }
+.lx-feat small { display: block; margin-top: .6mm; font-size: 9pt; line-height: 1.45; color: #5d665f; }
+.lx-side { display: flex; flex-direction: column; gap: 5mm; padding-top: 36mm; }
+.lx-card { border-radius: 4mm; padding: 4.5mm 5mm; background: #fff; box-shadow: inset 0 0 0 .25mm #e3d6bd, 0 2mm 5mm rgba(60,45,20,.06); }
+.lx-card .lx-sec { margin-bottom: 2mm; letter-spacing: .3em; }
+.lx-card.bus > b { display: block; font-family: "Noto Serif KR", serif; font-size: 12.5pt; color: #12352f; }
+.lx-card dl { margin: 2.5mm 0; display: grid; gap: 1.2mm; }
+.lx-card dl div { display: flex; justify-content: space-between; align-items: baseline; font-size: 9pt; }
+.lx-card dt { color: #5d665f; }
+.lx-card dd { margin: 0; font-weight: 800; font-size: 11pt; color: #1d3b8b; font-variant-numeric: tabular-nums; }
+.lx-card small { display: block; font-size: 7.6pt; line-height: 1.5; color: #7a7f78; }
+.lx-card.hot ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2.2mm; }
+.lx-card.hot li { display: flex; gap: 3mm; align-items: center; }
+.lx-card.hot i { font-style: normal; flex: none; width: 6.5mm; height: 6.5mm; border-radius: 50%; display: grid; place-items: center; font-family: "Noto Serif KR", serif; font-weight: 700; font-size: 9pt; color: var(--ivory); background: linear-gradient(135deg, #c9a05a, #9c7a3c); }
+.lx-card.hot b { display: block; font-size: 10pt; color: #12352f; line-height: 1.25; }
+.lx-card.hot small { font-size: 7.6pt; }
+.lx-qr { flex: none; height: 50mm; margin-top: 7mm; display: flex; align-items: center; gap: 8mm; padding: 0 16mm; color: var(--ivory);
+  background: radial-gradient(80mm 50mm at 100% 100%, rgba(201,169,110,.2), transparent 70%), linear-gradient(160deg, var(--g1), var(--g2)); }
+.lx-qr-code { flex: none; width: 38mm; height: 38mm; padding: 2.6mm; border-radius: 3mm; background: var(--ivory); box-shadow: 0 0 0 .5mm var(--gold), 0 0 0 1.6mm rgba(201,169,110,.25); }
+.lx-qr-code > div, .lx-qr-code svg { width: 100%; height: 100%; display: block; }
+.lx-qr-text { display: grid; gap: 1.6mm; min-width: 0; }
+.lx-qr-text .lx-sec { margin: 0; }
+.lx-qr-text b { font-family: "Noto Serif KR", serif; font-weight: 700; font-size: 17pt; letter-spacing: -.02em; }
+.lx-qr-text span { font-size: 9.5pt; line-height: 1.6; color: rgba(251,247,239,.78); }
+.lx-qr-text code { font-family: inherit; font-size: 10pt; font-weight: 700; letter-spacing: .04em; color: var(--gold-l); background: none; border: 0; padding: 0; }
+.lx-foot { flex: none; height: 13mm; display: grid; place-items: center; font-size: 7.5pt; letter-spacing: .02em; color: #8a8a80; }
+/* 레이아웃 압축: 기능 2단, 폰 축소 */
+.lx-hero { height: 116mm; padding-top: 12mm; }
+.lx-kicker { margin-top: 11mm; }
+.lx-title { font-size: 46pt; }
+.lx-lead { margin-top: 4mm; font-size: 11pt; }
+.lx-stats { margin-top: 7mm; }
+.lx-phone { width: 56mm; top: 16mm; right: 15mm; border-radius: 8mm; padding: 1.8mm; }
+.lx-phone img { border-radius: 6.4mm; }
+.lx-body { grid-template-columns: minmax(0, 1fr) 56mm; gap: 8mm; padding: 8mm 15mm 0 16mm; }
+.lx-feat { grid-template-columns: 1fr 1fr; column-gap: 6mm; gap: 0 6mm; }
+.lx-feat li { grid-template-columns: 8mm minmax(0, 1fr); padding: 3mm 0; border-bottom: .2mm solid #e6dccb; }
+.lx-feat li:nth-last-child(-n+2) { border-bottom: 0; }
+.lx-feat li:last-child { padding-bottom: 3mm; }
+.lx-feat i { font-size: 11pt; }
+.lx-feat b { font-size: 11pt; }
+.lx-feat small { font-size: 8.4pt; }
+.lx-side { padding-top: 12mm; gap: 4mm; }
+.lx-card { padding: 4mm 4.5mm; }
+.lx-qr { height: 44mm; margin-top: 6mm; gap: 7mm; }
+.lx-qr-code { width: 33mm; height: 33mm; padding: 2.2mm; }
+.lx-qr-text b { font-size: 16pt; }
+.lx-foot { height: 10mm; }
+.lx-feat small, .lx-feat b, .lx-lead, .lx-card small, .lx-qr-text span { word-break: keep-all; }
+.lx-feat li { padding: 4.2mm 0; }
+.lx-feat li:last-child { padding-bottom: 4.2mm; }
+.lx-side { padding-top: 19mm; }
+.lx-phone { box-shadow: 0 0 0 .5mm rgba(201,169,110,.55), 0 8mm 14mm -2mm rgba(0,0,0,.4), 0 2mm 5mm rgba(0,0,0,.25); }
