@@ -135,22 +135,45 @@ async function adminRpc(fn: string, args: Record<string, unknown>): Promise<bool
   if (!pass) throw new Error("관리자 로그인이 필요합니다");
   const { data, error } = await sb.rpc(fn, { p_pass: pass, ...args });
   if (error) throw new Error(error.message);
-  if (data === false) throw new Error("권한이 없거나 대상이 없습니다 (비밀번호 변경 여부 확인)");
+  if (data === false) throw new Error(pass.startsWith("tok_") ? "로그인이 만료됐거나 대상이 없습니다. 다시 로그인해 주세요" : "권한이 없거나 대상이 없습니다 (비밀번호 변경 여부 확인)");
   return true;
 }
 
+/**
+ * 관리자 로그인: 마이그레이션 011 이후에는 비밀번호 대신 12시간짜리 세션 토큰(tok_…)을 이 탭에 보관.
+ * 기존 RPC 들의 p_pass 자리에 토큰을 넣으면 DB(_admin_ok)가 인정함.
+ * 011 적용 전 DB(admin_login2 없음)에서는 예전 방식으로 동작 → 코드와 DB 배포 순서가 바뀌어도 깨지지 않음.
+ */
 export async function adminLogin(pass: string): Promise<boolean> {
   if (!sb) throw new Error("데모 모드에서는 관리자 기능을 쓸 수 없습니다");
+  const t = await sb.rpc("admin_login2", { p_pass: pass });
+  if (!t.error) {
+    if (t.data) { try { sessionStorage.setItem(ADMIN_KEY, t.data as string); } catch {} }
+    return !!t.data;
+  }
+  if (!isMissingFn(t.error)) throw new Error(t.error.message);
   const { data, error } = await sb.rpc("admin_login", { p_pass: pass });
   if (error) throw new Error(error.message);
   if (data) { try { sessionStorage.setItem(ADMIN_KEY, pass); } catch {} }
   return !!data;
 }
+const isMissingFn = (e: { code?: string; message: string }) => e.code === "PGRST202" || /could not find the function/i.test(e.message);
 
-export const adminChangePassword = async (next: string) => {
-  await adminRpc("admin_change_password", { p_new: next });
-  try { sessionStorage.setItem(ADMIN_KEY, next); } catch {}
-};
+export async function adminLogout() {
+  const tok = getAdminPass();
+  clearAdmin();
+  if (sb && tok?.startsWith("tok_")) await sb.rpc("admin_logout", { p_token: tok }).then(() => {}, () => {});
+}
+
+/** 비밀번호 변경은 현재 비밀번호를 다시 입력받아 처리. 변경되면 모든 세션이 끝나므로 새 비밀번호로 다시 로그인 */
+export async function adminChangePassword(current: string, next: string) {
+  if (!sb) throw new Error("데모 모드에서는 관리자 기능을 쓸 수 없습니다");
+  const { data, error } = await sb.rpc("admin_change_password", { p_pass: current, p_new: next });
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("현재 비밀번호가 올바르지 않습니다");
+  clearAdmin();
+  await adminLogin(next);
+}
 export const adminClearReviewPhoto = (id: string) => adminRpc("admin_clear_review_photo", { p_id: id });
 export const adminDeleteReview = (id: string) => adminRpc("admin_delete_review", { p_id: id });
 export const adminUpdateReview = (id: string, v: { rating: number; comment: string; nickname: string; visit_purpose: string | null }) =>

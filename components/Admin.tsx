@@ -1,12 +1,13 @@
 "use client";
 import { useState } from "react";
-import { adminChangePassword, adminLogin, adminRecomputeDrive, clearAdmin, type DriveResult } from "@/lib/data";
+import { adminChangePassword, adminLogin, adminLogout, adminRecomputeDrive, type DriveResult } from "@/lib/data";
 
 export default function AdminModal({ isAdmin, onClose, onChange, onReload, onKakao, onMenus, onPending, onStats, pendingCount = 0 }: {
   isAdmin: boolean; onClose: () => void; onChange: (v: boolean) => void; onReload: () => void; onKakao: () => void; onMenus: () => void;
   onPending: () => void; onStats: () => void; pendingCount?: number;
 }) {
   const [pass, setPass] = useState("");
+  const [cur, setCur] = useState("");
   const [next, setNext] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -53,7 +54,7 @@ export default function AdminModal({ isAdmin, onClose, onChange, onReload, onKak
           </form>
         ) : (
           <div className="stack">
-            <div className="admin-on">✅ 관리자 모드 사용 중 <span className="hint">(이 브라우저 탭을 닫으면 자동 로그아웃)</span></div>
+            <div className="admin-on">✅ 관리자 모드 사용 중 <span className="hint">(탭을 닫거나 12시간이 지나면 자동 로그아웃)</span></div>
 
             <section className="admin-tool">
               <h3>📊 방문 통계</h3>
@@ -96,14 +97,15 @@ export default function AdminModal({ isAdmin, onClose, onChange, onReload, onKak
             <section className="admin-tool">
               <h3>🔑 관리자 비밀번호 변경</h3>
               <div className="row">
+                <input type="password" autoComplete="current-password" placeholder="현재 비밀번호" value={cur} onChange={(e) => setCur(e.target.value)} />
                 <input type="password" autoComplete="new-password" placeholder="새 비밀번호 (10자 이상)" value={next} onChange={(e) => setNext(e.target.value)} />
-                <button className="btn" disabled={next.length < 10 || !!busy} onClick={() => run("pw", async () => {
-                  await adminChangePassword(next); setNext(""); return "비밀번호를 변경했어요.";
+                <button className="btn" disabled={!cur || next.length < 10 || !!busy} onClick={() => run("pw", async () => {
+                  await adminChangePassword(cur, next); setCur(""); setNext(""); return "비밀번호를 변경했어요. 다른 기기의 관리자 로그인은 모두 해제됐어요.";
                 })}>변경</button>
               </div>
             </section>
 
-            <button className="btn ghost" onClick={() => { clearAdmin(); onChange(false); setMsg(null); }}>로그아웃</button>
+            <button className="btn ghost" onClick={() => { void adminLogout(); onChange(false); setMsg(null); }}>로그아웃</button>
           </div>
         )}
         {msg && <p className={msg.ok ? "ok" : "err"}>{msg.text}</p>}
