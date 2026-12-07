@@ -145,6 +145,7 @@ code { font-size: 12px; background: var(--surface-2); border: 1px solid var(--li
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .seg5, .seg2 { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); border-radius: 999px; padding: 3px; gap: 2px; }
+.seg5 { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
 .seg2 { grid-template-columns: 1fr 1fr; margin-bottom: 14px; }
 .seg5 button, .seg2 button { border: 0; background: none; border-radius: 999px; padding: 7px 2px; font-weight: 700; font-size: 13px; color: var(--muted); white-space: nowrap; transition: background .15s, color .15s; }
 .seg5 button.on, .seg2 button.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm), 0 0 0 1px var(--line); }
@@ -200,7 +201,7 @@ code { font-size: 12px; background: var(--surface-2); border: 1px solid var(--li
 .score { display: inline-flex; align-items: baseline; gap: 1px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
 .score b { font-weight: 800; font-size: 20px; line-height: 1; letter-spacing: -0.03em; }
 .score small { font-size: 11px; color: var(--muted); font-weight: 600; }
-.score.none { font-size: 20px; font-weight: 700; color: #cfc6b9; line-height: 1; }
+.score.none { font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.2; white-space: nowrap; }
 .score.kakao b { color: var(--kakao); }
 .score.drive b { color: var(--brand-d); }
 
@@ -459,7 +460,7 @@ label.check { margin-top: 10px; }
 @media (max-width: 420px) {
   .hide-xs { display: none; }
   .map-toggle { top: calc(56px + env(safe-area-inset-top)); }
-  .seg5 button { font-size: 12.5px; }
+  .seg5 button { font-size: 12px; letter-spacing: -0.02em; }
   .prices small { font-size: 9.5px; }
   .stats { gap: 6px; }
   .stat-sub { font-size: 10.5px; }
@@ -1023,3 +1024,7 @@ a.src-chip:hover { box-shadow: inset 0 0 0 1px var(--brand); color: var(--brand-
 .lx-feat li:last-child { padding-bottom: 4.2mm; }
 .lx-side { padding-top: 19mm; }
 .lx-phone { box-shadow: 0 0 0 .5mm rgba(201,169,110,.55), 0 8mm 14mm -2mm rgba(0,0,0,.4), 0 2mm 5mm rgba(0,0,0,.25); }
+
+/* 지도 이름표 겹침 정리 (MapView Declutter) */
+.zone-sign, .landmark { transition: opacity .15s; }
+.declutter-hide { opacity: 0 !important; pointer-events: none !important; }

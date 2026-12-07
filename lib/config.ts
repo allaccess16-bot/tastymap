@@ -1,8 +1,9 @@
-// 하나금융그룹 청라 그룹 헤드쿼터 (청라국제도시역 인근). 정확한 좌표로 바꾸려면 환경변수로 덮어쓰세요.
+// 하나금융그룹 청라 헤드쿼터 — 인천 서해구 에코로 132 (카카오 주소 검색 좌표, 2026-12-07 확인)
 export const HQ = {
   name: "하나금융그룹 청라 HQ",
-  lat: Number(process.env.NEXT_PUBLIC_HQ_LAT ?? 37.5547),
-  lng: Number(process.env.NEXT_PUBLIC_HQ_LNG ?? 126.6268),
+  address: "인천 서해구 에코로 132",
+  lat: Number(process.env.NEXT_PUBLIC_HQ_LAT ?? 37.55315),
+  lng: Number(process.env.NEXT_PUBLIC_HQ_LNG ?? 126.62571),
 };
 
 export const RADIUS_KM = 10;
@@ -13,7 +14,7 @@ export type AreaKey = "hq" | "lake" | "canal" | "costco" | "jsj" | "east" | "geo
 
 /** 가이드맵 '존' — 지도 위 색 영역 + 간판으로 표시 */
 export const AREAS: Record<AreaKey, { label: string; emoji: string; lat: number; lng: number; r: number; color: string }> = {
-  hq: { label: "HQ 스테이션", emoji: "🏢", lat: 37.5547, lng: 126.6268, r: 650, color: "#2fb59a" },
+  hq: { label: "HQ 스테이션", emoji: "🏢", lat: 37.55315, lng: 126.62571, r: 650, color: "#2fb59a" },
   costco: { label: "코스트코 마켓", emoji: "🛒", lat: 37.5396, lng: 126.6175, r: 550, color: "#5aa9e6" },
   jsj: { label: "정서진·아라뱃길", emoji: "🌅", lat: 37.5615, lng: 126.6105, r: 950, color: "#ff8c69" },
   lake: { label: "호수공원 레이크", emoji: "🦢", lat: 37.5300, lng: 126.6355, r: 800, color: "#4cc3d9" },
@@ -21,7 +22,7 @@ export const AREAS: Record<AreaKey, { label: string; emoji: string; lat: number;
   east: { label: "청라 이스트", emoji: "🌳", lat: 37.5372, lng: 126.6575, r: 550, color: "#8ccf6d" },
   geomam: { label: "검암·아라뱃길", emoji: "🚉", lat: 37.5700, lng: 126.6790, r: 900, color: "#b98be8" },
   ruwon: { label: "루원시티", emoji: "🏙️", lat: 37.5275, lng: 126.6720, r: 600, color: "#f78fb3" },
-  etc: { label: "기타", emoji: "📍", lat: 37.5547, lng: 126.6268, r: 0, color: "#a0a8b5" },
+  etc: { label: "기타", emoji: "📍", lat: 37.55315, lng: 126.62571, r: 0, color: "#a0a8b5" },
 };
 
 export const LANDMARKS = [

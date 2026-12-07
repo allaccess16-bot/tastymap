@@ -242,7 +242,7 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onSh
           <h2>{r.name}</h2>
           <div className="chips-row">
             <span className="chip solid">{r.category}</span>
-            {r.subcategory && <span className="chip">{r.subcategory}</span>}
+            {r.subcategory && r.subcategory !== r.category && <span className="chip">{r.subcategory}</span>}
             {price && <span className="chip">{price.label} · {price.range}</span>}
           </div>
         </div>

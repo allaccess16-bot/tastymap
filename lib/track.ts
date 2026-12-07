@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 /** 방문 통계 기록 — 브라우저별 무작위 ID만 저장(개인정보·IP 없음). 관리자 세션·자동화 브라우저는 제외 */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const sb = url && key ? createClient(url, key, { auth: { persistSession: false } }) : null;
+const sb = url && key ? createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, storageKey: "cnmap-track" } }) : null;
 
 function visitor(): string | null {
   try {

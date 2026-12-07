@@ -148,7 +148,7 @@ export default function Recommend({ items, onClose, onOpen, onShare }: { items: 
               <div className="slot-emoji"><img src={shown.photo_thumb_url ?? illustOf(shown)} alt="" /></div>
               <div className="slot-name">{shown.name}</div>
               <div className="slot-sub">
-                {shown.category}{shown.subcategory ? ` · ${shown.subcategory}` : ""} · {priceOf(shown.price_level)?.label ?? "-"} · 🚗 {shown.drive_min != null ? `${shown.drive_min}분` : formatKm(fromHq(shown.lat, shown.lng))}
+                {shown.category}{shown.subcategory && shown.subcategory !== shown.category ? ` · ${shown.subcategory}` : ""} · {priceOf(shown.price_level)?.label ?? "-"} · 🚗 {shown.drive_min != null ? `${shown.drive_min}분` : formatKm(fromHq(shown.lat, shown.lng))}
               </div>
               {result && <div className="slot-score"><Score r={result} /></div>}
             </>

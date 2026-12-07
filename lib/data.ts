@@ -6,7 +6,8 @@ import { preparePhoto } from "./photo";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const sb: SupabaseClient | null = url && key ? createClient(url, key) : null;
+// Supabase 로그인(Auth)은 쓰지 않으므로 세션 저장 끔
+const sb: SupabaseClient | null = url && key ? createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
 
 /** Supabase 미설정 시 브라우저 localStorage 로 동작하는 데모 모드 */
 export const isDemo = !sb;

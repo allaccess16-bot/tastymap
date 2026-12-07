@@ -388,7 +388,7 @@ export default function App() {
                             </span>
                           )}
                           <span className="li-meta">
-                            {r.category}{p ? ` · ${p.label}` : ""}{r.subcategory ? ` · ${r.subcategory}` : ""}
+                            {r.category}{p ? ` · ${p.label}` : ""}{r.subcategory && r.subcategory !== r.category ? ` · ${r.subcategory}` : ""}
                           </span>
                           <span className="li-foot">
                             <span className="li-drive">🚗 {r.drive_min != null ? `${r.drive_min}분` : formatKm(fromHq(r.lat, r.lng))}</span>

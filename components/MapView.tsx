@@ -124,6 +124,45 @@ function smoothTo(map: L.Map, latlng: L.LatLngExpression, minZoom: number) {
   map.flyTo(dest, z, { duration: dist < 3000 ? 0.5 : 0.8, easeLinearity: 0.3 });
 }
 
+/** 처음 화면의 중심 (가게 밀집 지역 — HQ 남동쪽) */
+const VIEW_CENTER: [number, number] = [37.5437, 126.6328];
+
+/**
+ * 지도 위 글자 겹침 정리: HQ 표시·상단 버튼·셔틀 정류장을 우선으로 두고,
+ * 그와 겹치거나 서로 겹치는 구역 이름표·랜드마크는 잠시 숨김 (확대하면 다시 보임)
+ */
+function Declutter() {
+  const map = useMap();
+  useEffect(() => {
+    const el = map.getContainer();
+    const pad = 3;
+    const hit = (a: DOMRect, b: DOMRect) => a.left - pad < b.right && b.left - pad < a.right && a.top - pad < b.bottom && b.top - pad < a.bottom;
+    const run = () => {
+      const fixed = [
+        ...document.querySelectorAll(".top-actions > *, .map-toggle, .hq-home"),
+        ...el.querySelectorAll(".hq-badge, .hq-label, .bus-stop"),
+      ].map((n) => n.getBoundingClientRect()).filter((r) => r.width);
+      const kept: DOMRect[] = [...fixed];
+      const box = el.getBoundingClientRect();
+      // 선택된 구역 이름표는 항상 보이게, 그다음 구역 이름표, 마지막 랜드마크
+      const cands = [...el.querySelectorAll<HTMLElement>(".zone-sign.on"), ...el.querySelectorAll<HTMLElement>(".zone-sign:not(.on)"), ...el.querySelectorAll<HTMLElement>(".landmark")];
+      for (const n of cands) {
+        const r = n.getBoundingClientRect();
+        const out = r.left < box.left || r.right > box.right || r.top < box.top || r.bottom > box.bottom; // 화면 가장자리에 잘린 이름표
+        const hide = !n.classList.contains("on") && (out || kept.some((k) => hit(r, k)));
+        n.classList.toggle("declutter-hide", hide);
+        if (!hide) kept.push(r);
+      }
+    };
+    let raf = 0;
+    const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(run); };
+    map.on("moveend zoomend resize layeradd", later);
+    const t = setTimeout(run, 300);
+    return () => { map.off("moveend zoomend resize layeradd", later); cancelAnimationFrame(raf); clearTimeout(t); };
+  }, [map]);
+  return null;
+}
+
 function Init() {
   const map = useMap();
   useEffect(() => {
@@ -136,8 +175,15 @@ function Init() {
     return () => { map.off("zoomend", upd); ro.disconnect(); cancelAnimationFrame(raf); };
   }, [map]);
   useEffect(() => {
-    const z = window.innerWidth <= DESKTOP ? 13 : 14;
-    map.setView(offsetCenter(map, [HQ.lat - 0.011, HQ.lng + 0.006], z), z, { animate: false });
+    if (window.innerWidth > DESKTOP) { map.setView(offsetCenter(map, VIEW_CENTER, 14), 14, { animate: false }); return; }
+    // 모바일: 보이는 지도 높이가 기기마다 달라서, HQ 핀이 상단 버튼(지도 스타일·추천·추가) 바로 아래에 오도록 픽셀로 맞춤
+    const z = 13;
+    const size = map.getSize();
+    const top = map.getContainer().getBoundingClientRect().top;
+    const toggleBottom = (document.querySelector(".map-toggle")?.getBoundingClientRect().bottom ?? top + 120) - top;
+    const target = L.point(size.x * 0.42, Math.max(toggleBottom + 66, size.y * 0.3));
+    const centerPx = map.project([HQ.lat, HQ.lng], z).add(L.point(size.x / 2, size.y / 2).subtract(target));
+    map.setView(map.unproject(centerPx, z), z, { animate: false });
   }, [map]);
   return null;
 }
@@ -304,6 +350,7 @@ export default function MapView(props: {
       <Marker position={[HQ.lat, HQ.lng]} icon={hqIcon} zIndexOffset={5000} interactive={false} />
       {picked && <CircleMarker center={[picked.lat, picked.lng]} radius={11} pathOptions={{ color: "#ff5d5d", weight: 4, fillOpacity: 0.3 }} />}
       <Init />
+      <Declutter />
       <FlyTo target={selected} />
       <FlyToPicked picked={picked} />
       <FitArea area={area} />
