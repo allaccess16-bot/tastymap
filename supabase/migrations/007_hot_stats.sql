@@ -4,7 +4,7 @@ returns table(restaurant_id uuid, views7 int, reviews14 int)
 language sql stable security definer set search_path = public as $$
   with v as (
     select e.restaurant_id, count(*)::int n from events e
-    where e.kind = 'place' and e.restaurant_id is not null and e.created_at > now() - interval '7 days'
+    where e.kind = 'place' and e.restaurant_id is not null and e.at > now() - interval '7 days'
     group by 1
   ), rv as (
     select r.restaurant_id, count(*)::int n from reviews r

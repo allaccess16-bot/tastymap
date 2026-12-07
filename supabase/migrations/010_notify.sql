@@ -6,7 +6,7 @@ create table if not exists public.notify_state (
   val text,
   at timestamptz not null default now()
 );
-alter table public.notify_state enable row level security; -- 정책 없음 = API로 접근 불가
+alter table public.notify_state enable row level security; -- 정책 없음 + 권한 회수 = API로 접근 불가
 
 create or replace function public.notify_check(p_commit boolean default true)
 returns jsonb
@@ -82,3 +82,5 @@ begin
 end $$;
 
 revoke all on function public.notify_check(boolean) from public, anon, authenticated;
+
+revoke all on public.notify_state from anon, authenticated;
