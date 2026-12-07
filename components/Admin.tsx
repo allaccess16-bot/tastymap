@@ -2,8 +2,8 @@
 import { useState } from "react";
 import { adminChangePassword, adminLogin, adminRecomputeDrive, clearAdmin } from "@/lib/data";
 
-export default function AdminModal({ isAdmin, onClose, onChange, onReload, onKakao, onPending, onStats, pendingCount = 0 }: {
-  isAdmin: boolean; onClose: () => void; onChange: (v: boolean) => void; onReload: () => void; onKakao: () => void;
+export default function AdminModal({ isAdmin, onClose, onChange, onReload, onKakao, onMenus, onPending, onStats, pendingCount = 0 }: {
+  isAdmin: boolean; onClose: () => void; onChange: (v: boolean) => void; onReload: () => void; onKakao: () => void; onMenus: () => void;
   onPending: () => void; onStats: () => void; pendingCount?: number;
 }) {
   const [pass, setPass] = useState("");
@@ -61,6 +61,12 @@ export default function AdminModal({ isAdmin, onClose, onChange, onReload, onKak
               <h3>⭐ 카카오맵 평점 일괄 입력</h3>
               <p className="hint">가게별로 카카오맵을 열어 현재 평점·리뷰 수를 확인하고 한 화면에서 옮겨 적어요.</p>
               <div className="row"><button className="btn primary" onClick={onKakao}>입력 화면 열기</button></div>
+            </section>
+
+            <section className="admin-tool">
+              <h3>📖 메뉴판 점검</h3>
+              <p className="hint">메뉴판이 없거나 적은 가게를 모아 보고, 카카오맵 메뉴를 복사해 바로 붙여넣어 등록해요.</p>
+              <div className="row"><button className="btn primary" onClick={onMenus}>점검 화면 열기</button></div>
             </section>
 
             <section className="admin-tool">

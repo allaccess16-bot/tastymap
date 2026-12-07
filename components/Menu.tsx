@@ -122,10 +122,12 @@ export default function Menu({ r, isAdmin, onZoom }: { r: Restaurant; isAdmin: b
           {shown.map((m) => editing === m.id
             ? <ItemEditor key={m.id} m={m} onDone={(c) => { setEditing(null); if (c) load(); }} />
             : (
-              <li key={m.id} className={m.is_signature ? "sig" : ""}>
-                <span className="mi-name">{m.is_signature && <i className="mi-badge">대표</i>}{m.name}{m.note && <small> · {m.note}</small>}</span>
-                <span className="mi-dots" aria-hidden="true" />
-                <span className="mi-price">{m.price != null ? won(m.price) : m.note === "시가" ? "시가" : "—"}</span>
+              <li key={m.id} className={`${m.is_signature ? "sig" : ""}${m.price == null && m.note !== "시가" ? " nop" : ""}`}>
+                <span className="mi-name">{m.is_signature && <i className="mi-badge">대표</i>}{m.name}{m.note && m.note !== "시가" && <small> · {m.note}</small>}</span>
+                {(m.price != null || m.note === "시가") && <>
+                  <span className="mi-dots" aria-hidden="true" />
+                  <span className="mi-price">{m.price != null ? won(m.price) : "시가"}</span>
+                </>}
                 {isAdmin && (
                   <span className="mi-admin">
                     <button className="link small" onClick={() => setEditing(m.id)}>수정</button>
@@ -144,7 +146,7 @@ export default function Menu({ r, isAdmin, onZoom }: { r: Restaurant; isAdmin: b
         <p className="menu-empty">아직 메뉴판이 없어요. 다녀오셨다면 <b>메뉴판 사진</b>을 찍어 올리거나 메뉴를 입력해 주세요.</p>
       )}
       {(items.length > 0 || photos.length > 0) && (
-        <p className="hint">동료들이 올린 정보라 가격이 바뀌었을 수 있어요.</p>
+        <p className="hint">{items.length > 0 && items.every((m) => m.price == null) ? "가격 정보가 없는 메뉴판이에요. " : ""}동료들이 올린 정보라 가격이 바뀌었을 수 있어요.</p>
       )}
 
       {!adding ? (

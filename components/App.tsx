@@ -15,6 +15,7 @@ import EditPlace from "./EditPlace";
 import Recommend from "./Recommend";
 import AdminModal from "./Admin";
 import KakaoBulk from "./KakaoBulk";
+import MenuBulk from "./MenuBulk";
 import StatsModal from "./Stats";
 import { track } from "@/lib/track";
 import { illustOf } from "@/lib/illust";
@@ -59,6 +60,7 @@ export default function App() {
   const [showAdmin, setShowAdmin] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [showKakao, setShowKakao] = useState(false);
+  const [showMenus, setShowMenus] = useState(false);
   const [showStats, setShowStats] = useState(false);
   const [criteria, setCriteria] = useState<{ tab: "rules" | "sources"; q?: string } | null>(null);
   const [hotStats, setHotStats] = useState<HotStat[]>([]);
@@ -184,18 +186,37 @@ export default function App() {
     setView("detail");
     setShowRec(false);
     if (isMobile()) setSnap("half");
-    history.replaceState(null, "", `?r=${encodeURIComponent(r.id)}`);
+    // 상세는 히스토리에 쌓아서 휴대폰 '뒤로'가 사이트를 나가지 않고 목록으로 돌아가게
+    const url = `?r=${encodeURIComponent(r.id)}`;
+    if (history.state?.tm) history.replaceState({ tm: 1 }, "", url); else history.pushState({ tm: 1 }, "", url);
     document.querySelector(".panel")?.scrollTo({ top: 0 });
   };
-  const back = () => {
+  /** 목록 화면으로 (히스토리는 건드리지 않음) */
+  const showList = () => {
     setView("list");
     setSelectedId(null);
-    history.replaceState(null, "", location.pathname);
     // 상세 보기 전 목록 위치·시트 높이로 복귀
     if (isMobile() && listSnap.current) setSnap(listSnap.current);
     autoScrolling.current = Date.now() + 400;
     requestAnimationFrame(() => panelRef.current?.scrollTo({ top: listScroll.current }));
   };
+  const back = () => {
+    if (history.state?.tm) { history.back(); return; } // popstate 에서 목록으로
+    history.replaceState(null, "", location.pathname);
+    showList();
+  };
+  // 휴대폰·브라우저 '뒤로/앞으로' 버튼
+  const viewRef = useRef(view); viewRef.current = view;
+  const showListRef = useRef(showList); showListRef.current = showList;
+  useEffect(() => {
+    const onPop = () => {
+      const id = new URLSearchParams(location.search).get("r");
+      if (id) { setSelectedId(id); setView("detail"); }
+      else if (viewRef.current === "detail" || viewRef.current === "edit") showListRef.current();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
   const toggle = <T,>(set: React.Dispatch<React.SetStateAction<T[]>>) => (v: T) =>
     set((xs) => (xs.includes(v) ? xs.filter((x) => x !== v) : [...xs, v]));
   const toggleCat = toggle(setCats);
@@ -204,7 +225,7 @@ export default function App() {
   const pickArea = (k: AreaKey) => {
     const next = area === k ? "" : k;
     setArea(next);
-    if (view !== "list") { setView("list"); setSelectedId(null); history.replaceState(null, "", location.pathname); }
+    if (view !== "list") { setView("list"); setSelectedId(null); if (history.state?.tm || location.search) history.replaceState(null, "", location.pathname); }
     if (next) {
       if (isMobile()) setSnap("half");
       requestAnimationFrame(() => {
@@ -422,12 +443,14 @@ export default function App() {
       {share && <ShareModal target={share} installPrompt={installPrompt} onClose={() => setShare(null)} />}
       {showAdmin && <AdminModal isAdmin={isAdmin} onClose={() => setShowAdmin(false)} onChange={setIsAdmin} onReload={reload}
         onKakao={() => { setShowAdmin(false); setShowKakao(true); }}
+        onMenus={() => { setShowAdmin(false); setShowMenus(true); }}
         onPending={() => { setShowAdmin(false); setShowPending(true); }} pendingCount={pendingCount}
         onStats={() => { setShowAdmin(false); setShowStats(true); }} />}
       {showStats && isAdmin && <StatsModal onClose={() => setShowStats(false)} />}
       {criteria && <Criteria items={items} hot={hot} initialTab={criteria.tab} initialQuery={criteria.q} onClose={() => setCriteria(null)} onOpen={(r) => { setCriteria(null); select(r); }} />}
       {showPending && isAdmin && <Pending onClose={() => { setShowPending(false); refreshPending(); }} onChanged={() => { reload(); refreshPending(); }} />}
       {showKakao && isAdmin && <KakaoBulk items={items} onClose={() => setShowKakao(false)} onSaved={reload} />}
+      {showMenus && isAdmin && <MenuBulk items={items} onClose={() => setShowMenus(false)} onOpen={(r) => { setShowMenus(false); select(r); }} />}
     </div>
   );
 }

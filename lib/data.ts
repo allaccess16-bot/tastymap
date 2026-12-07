@@ -253,3 +253,11 @@ export async function addMenuPhoto(restaurantId: string, url: string, thumb: str
 export const adminUpdateMenuItem = (id: string, m: { name: string; price: number | null; note: string | null; sig: boolean }) =>
   adminRpc("admin_update_menu_item", { p_id: id, p_name: m.name, p_price: m.price, p_note: m.note ?? "", p_sig: m.sig });
 export const adminDeleteMenu = (kind: "item" | "photo", id: string) => adminRpc("admin_delete_menu", { p_kind: kind, p_id: id });
+
+export type MenuCount = { items: number; photos: number; updated_at: string | null };
+export async function menuCounts(): Promise<Map<string, MenuCount>> {
+  if (!sb) return new Map();
+  const { data, error } = await sb.rpc("menu_counts");
+  if (error) throw new Error(error.message);
+  return new Map((data as ({ restaurant_id: string } & MenuCount)[]).map((x) => [x.restaurant_id, { items: x.items, photos: x.photos, updated_at: x.updated_at }]));
+}

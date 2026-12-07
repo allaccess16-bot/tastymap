@@ -8,6 +8,11 @@ const INLINE = new RegExp(String.raw`^(.*?)[\s.:\-–—…·]*₩?\s*${NUM}\s*$
 const NOISE = /^(메뉴|메뉴판|메뉴 ?더보기|더보기|접기|사진|이미지|리뷰|정보 수정 제안|가격 정보.*|업데이트.*|\d{4}[.\-]\d{1,2}[.\-]\d{1,2}.*|메뉴 정보.*|\d+개의? ?메뉴.*|-|\|)$/;
 const SIG = /^(대표|추천|인기|best|베스트|시그니처|signature|대표메뉴|추천메뉴|인기메뉴)$/i;
 const MARKET = /^(시가|변동|가격변동|싯가|market price)$/i;
+/** 카카오 메뉴의 분류 제목 (탕류, 튀김류, 사이드 및 식사류, 계절메뉴, 음료 …) — 메뉴로 저장하지 않음 */
+const HEADER = /^(.{0,10}(류|메뉴)|.{0,12}\s및\s.{0,8}|음료|주류|사이드|식사|안주|세트|단품|코스|런치|디너|디저트|기타|추가|토핑|beverage|drinks?|side|dessert)$/i;
+const isHeader = (s: string) => HEADER.test(s.trim());
+/** 보이지 않는 문자(제로폭 공백 등) 제거 */
+const clean = (s: string) => s.replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, "").replace(/[\u00A0\u3000]/g, " ");
 
 function toPrice(numStr: string, unitStr = ""): number {
   let n = parseFloat(numStr.replace(/[,，]/g, ""));
@@ -28,14 +33,16 @@ export function parseMenuLines(text: string): NewMenuItem[] {
   let pending: string[] = [];
   let pendingSig = false;
   const push = (name: string, price: number | null, note?: string, sig = false) => {
-    name = name.replace(/[\s.:\-–—…·]+$/, "").trim().slice(0, 40);
-    if (!name || out.some((x) => x.name === name)) return;
+    name = clean(name).replace(/[\s.:\-–—…·]+$/, "").trim().slice(0, 40);
+    if (!name || !/[가-힣A-Za-z0-9一-龥ぁ-んァ-ン]/.test(name) || out.some((x) => x.name === name)) return;
     out.push({ name, price, note, sig });
   };
-  const flushNoPrice = () => { pending.forEach((n, i) => push(n, null, undefined, pendingSig && i === 0)); pending = []; pendingSig = false; };
+  const flushNoPrice = () => { pending.filter((n) => !isHeader(n)).forEach((n, i) => push(n, null, undefined, pendingSig && i === 0)); pending = []; pendingSig = false; };
+  /** 가격이 나왔을 때 메뉴명 고르기: 분류 제목은 건너뛰고 첫 줄 */
+  const nameOf = () => pending.find((n) => !isHeader(n)) ?? null;
 
   for (const raw of text.split(/\r?\n/)) {
-    let line = raw.replace(/\s+/g, " ").trim();
+    let line = clean(raw).replace(/\s+/g, " ").trim();
     if (!line || NOISE.test(line)) continue;
     if (SIG.test(line)) { pendingSig = true; continue; }
 
@@ -48,7 +55,8 @@ export function parseMenuLines(text: string): NewMenuItem[] {
     const po = line.match(PRICE_ONLY);
     if (po || MARKET.test(line)) {
       const price = po ? toPrice(po[1], po[2]) : null;
-      if (pending.length) { push(pending[0], price, po ? undefined : "시가", pendingSig || sig); pending = []; pendingSig = false; }
+      const nm = nameOf();
+      if (nm) { push(nm, price, po ? undefined : "시가", pendingSig || sig); pending = []; pendingSig = false; }
       else if (out.length && out[out.length - 1].price == null && !out[out.length - 1].note) { out[out.length - 1].price = price; if (!po) out[out.length - 1].note = "시가"; }
       continue;
     }
