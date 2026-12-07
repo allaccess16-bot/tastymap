@@ -1,0 +1,7 @@
+# 운영 DB 지문 (scripts/db/fingerprint-summary.sql), 2026-12-07 11:5x UTC, 마이그레이션 010까지 적용 상태
+col|119|7b9768577da60e11d18463acc9acb7c2
+con|56|5965683698132df41aa87961025ba111
+fn|25|2bcae5192ec69ce2e5d829dbb1418dee
+grant|8|c4f4756b699e513e2820bece11c94636
+idx|13|58def38f0a6d2b8a9a96e21f7ed58e21
+pol|5|bf006973980643b44f6eb21ca410a4f7
