@@ -62,7 +62,6 @@ export default function Poster() {
       </div>
       {!r ? (
         <article className="poster lx" style={{ ["--z" as any]: zoom }}>
-          <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700;900&display=swap" />
           <section className="lx-hero">
             <header className="lx-top">
               <img src="/hana-logo-white.svg" alt="하나금융그룹" />
