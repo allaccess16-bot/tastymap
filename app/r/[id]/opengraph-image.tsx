@@ -12,8 +12,9 @@ export const size = OG_SIZE;
 export const contentType = "image/png";
 export const revalidate = 600;
 
-export default async function Image({ params }: { params: { id: string } }) {
-  const r = await getPlaceCard(params.id);
+export default async function Image({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const r = await getPlaceCard(id);
   const name = r?.name ?? "청라 맛집 가이드맵";
   const meta = r ? catMeta(r.category) : { emoji: "🍽", color: C.brand };
   const sub = r ? [r.category, r.subcategory, priceOf(r.price_level)?.range].filter(Boolean).join(" · ") : "";

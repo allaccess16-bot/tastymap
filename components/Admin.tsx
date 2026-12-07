@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { adminChangePassword, adminLogin, adminRecomputeDrive, clearAdmin } from "@/lib/data";
+import { adminChangePassword, adminLogin, adminRecomputeDrive, clearAdmin, type DriveResult } from "@/lib/data";
 
 export default function AdminModal({ isAdmin, onClose, onChange, onReload, onKakao, onMenus, onPending, onStats, pendingCount = 0 }: {
   isAdmin: boolean; onClose: () => void; onChange: (v: boolean) => void; onReload: () => void; onKakao: () => void; onMenus: () => void;
@@ -10,6 +10,16 @@ export default function AdminModal({ isAdmin, onClose, onChange, onReload, onKak
   const [next, setNext] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const [progress, setProgress] = useState("");
+  const [driveFailed, setDriveFailed] = useState<DriveResult["failed"]>([]);
+  const recompute = async (mode: "missing" | "all" | "ids", ids?: string[]) => {
+    setProgress("");
+    const r = await adminRecomputeDrive(mode, { ids, onProgress: (d, t) => setProgress(`계산 중… ${d}/${t}`) });
+    setDriveFailed(r.failed); onReload();
+    const src = [r.kakao && `카카오 예측 ${r.kakao}곳`, r.estimate && `도로 경로 추정 ${r.estimate}곳`].filter(Boolean).join(", ");
+    return `${r.updated}곳 계산 완료${src ? ` (${src})` : ""}${r.failed.length ? ` · 실패 ${r.failed.length}곳: ${r.failed.map((f) => f.name).join(", ")}` : ""}`;
+  };
 
   const run = async (key: string, fn: () => Promise<string>) => {
     setBusy(key); setMsg(null);
@@ -73,14 +83,13 @@ export default function AdminModal({ isAdmin, onClose, onChange, onReload, onKak
               <h3>🚗 점심시간 차량 이동시간 다시 계산</h3>
               <p className="hint">Vercel 환경변수 <code>KAKAO_REST_KEY</code>가 있으면 카카오내비 예측(평일 11:30·12:15·13:00 출발 평균), 없으면 도로 경로 기반 추정치로 계산합니다.</p>
               <div className="row">
-                <button className="btn" disabled={!!busy} onClick={() => run("missing", async () => {
-                  const r = await adminRecomputeDrive(true); onReload();
-                  return `빈 항목 ${r.updated}곳 계산 완료 (${r.source === "kakao" ? "카카오 예측" : "추정"})${r.failed.length ? ` · 실패: ${r.failed.join(", ")}` : ""}`;
-                })}>{busy === "missing" ? "계산 중…" : "빈 항목만"}</button>
-                <button className="btn" disabled={!!busy} onClick={() => run("all", async () => {
-                  const r = await adminRecomputeDrive(false); onReload();
-                  return `${r.updated}곳 다시 계산 (${r.source === "kakao" ? "카카오 예측" : "추정"})${r.failed.length ? ` · 실패: ${r.failed.join(", ")}` : ""}`;
-                })}>{busy === "all" ? "계산 중…" : "전체 다시 계산"}</button>
+                <button className="btn" disabled={!!busy} onClick={() => run("missing", () => recompute("missing"))}>{busy === "missing" ? progress || "계산 중…" : "빈 항목만"}</button>
+                <button className="btn" disabled={!!busy} onClick={() => run("all", () => recompute("all"))}>{busy === "all" ? progress || "계산 중…" : "전체 다시 계산"}</button>
+                {driveFailed.length > 0 && (
+                  <button className="btn" disabled={!!busy} onClick={() => run("retry", () => recompute("ids", driveFailed.map((f) => f.id)))}>
+                    {busy === "retry" ? progress || "계산 중…" : `실패한 ${driveFailed.length}곳만 다시`}
+                  </button>
+                )}
               </div>
             </section>
 

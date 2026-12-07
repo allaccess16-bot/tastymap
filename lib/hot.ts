@@ -1,14 +1,15 @@
 import type { Restaurant } from "./types";
+import { adjustedRating7 } from "./rating";
 
 export type HotStat = { restaurant_id: string; views7: number; reviews14: number };
 export type HotInfo = { score: number; reasons: string[]; views7: number; reviews14: number; rank: number };
 
 /** 🔥 HOT 기준: 최근 7일 상세 조회 + 최근 14일 리뷰 + 카카오 랭킹 + 높은 평점 → 상위 8곳(점수 5 이상) */
 export const HOT_RULES = [
-  "최근 7일 동료들의 가게 상세 조회 1회당 1점",
+  "최근 7일 가게 상세를 본 동료 수(같은 사람은 하루 1회만) 1명당 1점",
   "최근 14일 리뷰 1개당 4점",
   "카카오맵 길찾기 랭킹 수록 6점",
-  "동료 평점 6.0 이상(리뷰 2개 이상) 4점",
+  "동료 평점 보정값 5.5 이상(리뷰 2개 이상, 리뷰가 적으면 카카오 평점 쪽으로 보정) 4점",
   "카카오맵 평점 4.3 이상(리뷰 50개 이상) 3점",
   "합계 5점 이상 중 상위 8곳",
 ];
@@ -21,7 +22,7 @@ export function computeHot(items: Restaurant[], stats: HotStat[]): Map<string, H
     if (v >= 3) reasons.push(`최근 7일 조회 ${v}회`);
     if (rv > 0) reasons.push(`새 리뷰 ${rv}개`);
     if (r.tags?.includes("카카오 랭킹")) { score += 6; reasons.push("카카오 랭킹"); }
-    if (r.review_count >= 2 && r.avg_rating >= 6) { score += 4; reasons.push(`동료 평점 ${r.avg_rating.toFixed(1)}`); }
+    if (r.review_count >= 2 && adjustedRating7(r) >= 5.5) { score += 4; reasons.push(`동료 평점 ${r.avg_rating.toFixed(1)}`); }
     if (r.kakao_rating != null && Number(r.kakao_rating) >= 4.3 && (r.kakao_review_count ?? 0) >= 50) { score += 3; reasons.push(`카카오 ${Number(r.kakao_rating).toFixed(1)}`); }
     if (!reasons.length && v > 0) reasons.push(`최근 7일 조회 ${v}회`);
     return { id: r.id, score, reasons, views7: v, reviews14: rv };

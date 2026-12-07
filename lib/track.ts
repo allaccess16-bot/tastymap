@@ -26,9 +26,25 @@ const skip = () => {
   try { return !!sessionStorage.getItem("cnmap.admin"); } catch { return false; }
 };
 
+/** 같은 브라우저가 같은 가게 상세를 하루에 여러 번 열어도 1번만 기록 (HOT 부풀리기 방지 — 서버 hot_stats 도 방문자·날짜로 중복 제거) */
+function seenToday(restaurantId: string): boolean {
+  try {
+    const day = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
+    const key = "cnmap.seen";
+    const raw = JSON.parse(localStorage.getItem(key) ?? "{}");
+    const m: Record<string, string> = raw && typeof raw === "object" ? raw : {};
+    if (m[restaurantId] === day) return true;
+    for (const k of Object.keys(m)) if (m[k] !== day) delete m[k];
+    m[restaurantId] = day;
+    localStorage.setItem(key, JSON.stringify(m));
+    return false;
+  } catch { return false; }
+}
+
 export function track(kind: "view" | "place" | "share" | "recommend" | "review" | "submit", restaurantId?: string) {
   if (skip()) return;
   const v = visitor(); if (!v) return;
   const uuid = restaurantId && /^[0-9a-f-]{36}$/i.test(restaurantId) ? restaurantId : null;
+  if (kind === "place" && uuid && seenToday(uuid)) return;
   sb!.rpc("track_event", { p_visitor: v, p_kind: kind, p_restaurant: uuid, p_src: source(), p_mobile: window.innerWidth <= 820 }).then(() => {}, () => {});
 }

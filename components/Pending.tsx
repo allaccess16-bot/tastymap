@@ -20,7 +20,7 @@ export default function Pending({ onClose, onChanged }: { onClose: () => void; o
     try {
       await adminDecideRestaurant(r.id, approve);
       setList((l) => (l ?? []).filter((x) => x.id !== r.id));
-      if (approve) await adminRecomputeDrive(true).catch(() => {}); // 승인 즉시 점심 차량 시간 계산
+      if (approve) await adminRecomputeDrive("ids", { ids: [r.id] }).catch(() => {}); // 승인 즉시 점심 차량 시간 계산
       onChanged();
     }
     catch (e: any) { setErr(e.message); } finally { setBusy(null); }

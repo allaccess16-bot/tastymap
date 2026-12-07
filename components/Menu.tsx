@@ -50,8 +50,15 @@ export default function Menu({ r, isAdmin, onZoom }: { r: Restaurant; isAdmin: b
   const [showAll, setShowAll] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const load = () => listMenu(r.id).then(({ items, photos }) => { setItems(items); setPhotos(photos); }).catch((e) => console.error("menu", e)).finally(() => setLoading(false));
+  /** 늦게 도착한 이전 가게의 메뉴 응답은 버림 */
+  const current = useRef(r.id);
+  current.current = r.id;
+  const load = (id = r.id) => listMenu(id)
+    .then(({ items, photos }) => { if (current.current === id) { setItems(items); setPhotos(photos); } })
+    .catch((e) => console.error("menu", e))
+    .finally(() => { if (current.current === id) setLoading(false); });
   useEffect(() => {
+    setItems([]); setPhotos([]);
     setLoading(true); setAdding(false); setMsg(null); setEditing(null); setShowAll(false); setText("");
     try { setNick(localStorage.getItem(NICK_KEY) ?? ""); } catch {}
     load();

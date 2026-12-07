@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { listHot, listRestaurants, menuCounts, type MenuCount } from "@/lib/data";
@@ -57,7 +58,7 @@ export default function Poster() {
     <div className="poster-wrap">
       <div className="poster-tools">
         <button className="btn primary" onClick={() => window.print()} disabled={!ready}>🖨️ 인쇄 / PDF 저장</button>
-        <a className="btn" href="/">← 지도로</a>
+        <Link className="btn" href="/">← 지도로</Link>
         <span className="hint">A4 세로 · 여백 없음으로 인쇄하세요. 엘리베이터·구내식당·탕비실 게시용</span>
       </div>
       {!r ? (

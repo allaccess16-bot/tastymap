@@ -17,12 +17,13 @@ export default function ShuttleCard({ onShowStop }: { onShowStop?: (s: StopId) =
   const nb = now ? nextBus(now) : null;
   const headline = !nb ? "평일 점심 운행"
     : nb.status === "weekend" ? "평일에만 운행해요"
+    : nb.status === "holiday" ? `오늘은 ${nb.holiday}이라 운행하지 않아요`
     : nb.out ? `다음 출발 ${nb.out.time} · HQ ${nb.out.inMin === 0 ? "지금 출발" : `${nb.out.inMin}분 후`}`
     : nb.in ? `다음 복귀 ${nb.in.time} · 복지센터 ${nb.in.inMin === 0 ? "지금 출발" : `${nb.in.inMin}분 후`}`
     : "오늘 운행이 끝났어요";
   const tt = tab === "out" ? OUTBOUND : INBOUND;
   const nextIdx = nb ? (tab === "out" ? nb.out : nb.in)?.bus : undefined;
-  const live = nb && nb.status !== "weekend" && nb.status !== "done" && (nb.out || nb.in) && ((nb.out?.inMin ?? nb.in?.inMin ?? 99) <= 30);
+  const live = nb && nb.status !== "weekend" && nb.status !== "holiday" && nb.status !== "done" && (nb.out || nb.in) && ((nb.out?.inMin ?? nb.in?.inMin ?? 99) <= 30);
 
   return (
     <section className={`shuttle-card${open ? " open" : ""}`}>

@@ -6,6 +6,7 @@ import { computeHot, type HotStat } from "@/lib/hot";
 import Criteria from "./Criteria";
 import ShuttleCard from "./Shuttle";
 import { shuttleWalk, type StopId } from "@/lib/shuttle";
+import { ratingScore } from "@/lib/rating";
 import { AREAS, CATEGORIES, MAKER, PRICES, catMeta, priceOf, type AreaKey } from "@/lib/config";
 import { formatKm, fromHq } from "@/lib/geo";
 import type { Restaurant } from "@/lib/types";
@@ -172,7 +173,7 @@ export default function App() {
       return true;
     });
     return list.sort((a, b) =>
-      sort === "rating" ? b.avg_rating - a.avg_rating || (b.kakao_rating ?? 0) - (a.kakao_rating ?? 0)
+      sort === "rating" ? ratingScore(b) - ratingScore(a) || b.review_count - a.review_count
       : sort === "reviews" ? b.review_count - a.review_count || b.avg_rating - a.avg_rating
       : sort === "drive" ? driveOf(a) - driveOf(b) || fromHq(a.lat, a.lng) - fromHq(b.lat, b.lng)
       : sort === "hot" ? (hot.get(b.id)?.score ?? 0) - (hot.get(a.id)?.score ?? 0) || (b.kakao_rating ?? 0) - (a.kakao_rating ?? 0)
@@ -277,7 +278,7 @@ export default function App() {
             <AddPlace picked={picked} setPicked={setPicked} existingNames={items.map((r) => r.name)} isAdmin={isAdmin}
               onPickOnMap={isMobile() ? () => setSnap("peek") : undefined} onCancel={() => { setView("list"); setPicked(null); }}
               onDone={async (id) => {
-                if (isAdmin) await adminRecomputeDrive(true).catch(() => {}); // 관리자 등록 → 점심 차량 시간 바로 계산
+                if (isAdmin) await adminRecomputeDrive("ids", { ids: [id] }).catch(() => {}); // 관리자 등록 → 점심 차량 시간 바로 계산
                 await reload(); setSelectedId(id); setView("detail");
               }} />
           ) : (

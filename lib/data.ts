@@ -167,13 +167,28 @@ export async function adminListPending(): Promise<Restaurant[]> {
 export const adminDecideRestaurant = (id: string, approve: boolean) => adminRpc("admin_decide_restaurant", { p_id: id, p_approve: approve });
 export const adminDeleteRestaurant = (id: string) => adminRpc("admin_delete_restaurant", { p_id: id });
 
-export async function adminRecomputeDrive(onlyMissing: boolean) {
+export type DriveResult = { updated: number; kakao: number; estimate: number; failed: { id: string; name: string; reason: string }[] };
+/**
+ * 점심 차량 이동시간 재계산 — 서버가 12곳씩 나눠 처리하므로 끝날 때까지 이어서 호출
+ * mode: missing(빈 항목) | all(전체) | ids(지정한 가게, 예: 지난번 실패한 곳)
+ */
+export async function adminRecomputeDrive(mode: "missing" | "all" | "ids", opts: { ids?: string[]; onProgress?: (done: number, total: number) => void } = {}): Promise<DriveResult> {
   const pass = getAdminPass();
   if (!pass) throw new Error("관리자 로그인이 필요합니다");
-  const res = await fetch("/api/drive", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pass, onlyMissing }) });
-  const j = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(j.error ?? `실패 (${res.status})`);
-  return j as { updated: number; source: "kakao" | "estimate"; failed: string[] };
+  const out: DriveResult = { updated: 0, kakao: 0, estimate: 0, failed: [] };
+  let offset = 0;
+  for (let guard = 0; guard < 60; guard++) {
+    const res = await fetch("/api/drive", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ pass, mode, ids: opts.ids, offset, skip: out.failed.map((f) => f.id) }) });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j.error ?? `실패 (${res.status})`);
+    out.updated += j.updated; out.kakao += j.bySource?.kakao ?? 0; out.estimate += j.bySource?.estimate ?? 0;
+    out.failed.push(...(j.failed ?? []));
+    opts.onProgress?.(out.updated + out.failed.length, j.total ?? 0);
+    if (j.next == null) break;
+    offset = j.next;
+  }
+  return out;
 }
 
 /* ================= 사진 ================= */

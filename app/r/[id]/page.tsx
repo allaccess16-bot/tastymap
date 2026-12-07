@@ -6,8 +6,9 @@ import Go from "./Go";
 
 export const revalidate = 600;
 
-export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
-  const r = await getPlaceCard(params.id);
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const r = await getPlaceCard(id);
   if (!r) return { title: "청라 맛집 가이드맵" };
   const bits = [
     [r.category, r.subcategory].filter(Boolean).join(" · "),
@@ -20,8 +21,9 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
   return { title, description: bits, openGraph: { title, description: bits, type: "website" }, twitter: { card: "summary_large_image", title, description: bits } };
 }
 
-export default async function SharedPlace({ params, searchParams }: { params: { id: string }; searchParams: { from?: string } }) {
-  const r = await getPlaceCard(params.id);
-  const target = r ? `/?r=${encodeURIComponent(r.id)}${searchParams.from ? `&from=${encodeURIComponent(searchParams.from)}` : ""}` : "/";
+export default async function SharedPlace({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ from?: string }> }) {
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
+  const r = await getPlaceCard(id);
+  const target = r ? `/?r=${encodeURIComponent(r.id)}${sp.from ? `&from=${encodeURIComponent(sp.from)}` : ""}` : "/";
   return <Go to={target} name={r?.name} />;
 }

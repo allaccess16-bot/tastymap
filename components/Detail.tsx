@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { addReview, adminClearReviewPhoto, adminDeleteReview, adminUpdateReview, deleteReview, isDemo, listReviews, setPhotoIfEmpty, uploadPhoto } from "@/lib/data";
 import { AREAS, MAX_RATING, PURPOSES, catMeta, priceOf } from "@/lib/config";
@@ -122,17 +122,32 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onSh
     } catch (err: any) { setPhotoMsg(err.message); } finally { setPhotoBusy(false); }
   };
 
-  const load = () => {
+  /** 지금 보고 있는 가게 — 늦게 도착한 이전 가게의 응답을 버리는 데 사용 */
+  const current = useRef(r.id);
+  current.current = r.id;
+  const load = (id = r.id) => {
     setLoading(true);
-    listReviews(r.id).then(setReviews).catch((e) => setMsg({ kind: "err", text: e.message })).finally(() => setLoading(false));
+    listReviews(id)
+      .then((list) => { if (current.current === id) setReviews(list); })
+      .catch((e) => { if (current.current === id) setMsg({ kind: "err", text: e.message }); })
+      .finally(() => { if (current.current === id) setLoading(false); });
   };
   useEffect(() => {
-    load();
+    // 가게가 바뀌면 이전 가게의 리뷰·작성 중이던 내용·사진 미리보기를 모두 비움 (다른 가게에 잘못 등록되지 않게)
+    setReviews([]);
+    setRating(0); setComment(""); setPurpose(""); setPassword("");
+    setRvFile(null); setRvPreview((u) => { if (u) URL.revokeObjectURL(u); return null; });
+    setPhotoMsg(""); setLightbox(null); setCopied(null);
+    load(r.id);
     setMsg(null);
     setEditing(null);
     try { setNickname(localStorage.getItem(NICK_KEY) ?? ""); } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [r.id]);
+  // 화면을 떠날 때 사진 미리보기 메모리 해제
+  const previewRef = useRef<string | null>(null);
+  previewRef.current = rvPreview;
+  useEffect(() => () => { if (previewRef.current) URL.revokeObjectURL(previewRef.current); }, []);
 
   const flash = (key: string) => { setCopied(key); setTimeout(() => setCopied(null), 1600); };
   const copy = async (key: string, text: string) => { if (await copyText(text)) flash(key); };
@@ -143,15 +158,16 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onSh
     if (password.length < 4) return setMsg({ kind: "err", text: "삭제용 비밀번호를 4자 이상 입력해 주세요." });
     setBusy(true);
     setMsg(null);
+    const id = r.id;
     try {
       const photo = rvFile ? await uploadPhoto(rvFile) : null;
-      await addReview({ restaurant_id: r.id, nickname: nickname.trim(), rating, comment: comment.trim(), visit_purpose: purpose || null, password,
+      await addReview({ restaurant_id: id, nickname: nickname.trim(), rating, comment: comment.trim(), visit_purpose: purpose || null, password,
         photo_url: photo?.url ?? null, photo_thumb_url: photo?.thumb ?? null });
       try { localStorage.setItem(NICK_KEY, nickname.trim()); } catch {}
       setRating(0); setComment(""); setPurpose(""); setPassword(""); clearReviewPhoto();
-      track("review", r.id);
-      setMsg({ kind: "ok", text: "리뷰가 등록되었어요. 고마워요!" });
-      load();
+      track("review", id);
+      if (current.current === id) setMsg({ kind: "ok", text: "리뷰가 등록되었어요. 고마워요!" });
+      load(id);
       onChanged();
     } catch (err: any) {
       setMsg({ kind: "err", text: err.message ?? "등록 실패" });
@@ -341,7 +357,7 @@ export default function Detail({ r, no, isAdmin, onBack, onChanged, onEdit, onSh
 
       <Menu r={r} isAdmin={isAdmin} onZoom={setLightbox} />
 
-      <section className="reviews">
+      <section className="reviews" data-restaurant={r.id}>
         <h3>리뷰 <span className="muted">{reviews.length}</span></h3>
 
         {reviews.length > 0 && (

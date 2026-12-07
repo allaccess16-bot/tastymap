@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CATEGORIES, MAX_RATING, catMeta, priceOf } from "@/lib/config";
+import { CATEGORIES, catMeta, priceOf } from "@/lib/config";
+import { ratingScore } from "@/lib/rating";
 import { formatKm, fromHq } from "@/lib/geo";
 import type { Restaurant } from "@/lib/types";
 import { Score } from "./Stars";
@@ -19,15 +20,12 @@ const MOODS: { key: DinnerMood; label: string }[] = [
 
 const driveMin = (r: Restaurant) => r.drive_min ?? Math.ceil(fromHq(r.lat, r.lng) * 3 + 5);
 
-/** 동료 평점(7점) 우선, 없으면 카카오 평점(5점) 참고, 둘 다 없으면 기본값 */
+/** 평점(리뷰 수로 신뢰도 보정 — lib/rating.ts) × 가까운 정도 */
 function weightOf(r: Restaurant, meal: Meal) {
-  const score = r.review_count ? r.avg_rating / MAX_RATING
-    : r.kakao_rating != null ? Math.max(0.3, (Number(r.kakao_rating) - 2.5) / 2.5)
-    : 0.55;
-  const trust = r.review_count >= 3 ? 1.15 : 1;
+  const score = ratingScore(r);
   const m = driveMin(r);
   const near = meal === "lunch" ? 1 / (1 + Math.max(0, m - 8) / 6) : 1 / (1 + m / 30);
-  return Math.max(0.02, score * score * trust * near);
+  return Math.max(0.02, score * score * near);
 }
 
 function pickWeighted(list: Restaurant[], meal: Meal, exclude?: string) {
@@ -48,10 +46,14 @@ export default function Recommend({ items, onClose, onOpen, onShare }: { items: 
   const [rolling, setRolling] = useState(false);
   const [reel, setReel] = useState<Restaurant | null>(null);
   const [result, setResult] = useState<Restaurant | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** 뽑기 회차 — 조건이 바뀌거나 닫히면 올려서, 이전 회차 타이머가 결과를 덮어쓰지 못하게 함 */
+  const run = useRef(0);
+  const cancelRoll = () => { run.current++; clearTimeout(timer.current); timer.current = undefined; };
 
-  useEffect(() => () => clearTimeout(timer.current), []);
-  useEffect(() => { setResult(null); setReel(null); }, [meal, maxPrice, nearOnly, mood, cats]);
+  useEffect(() => cancelRoll, []);
+  // 조건이 바뀌면 진행 중인 뽑기를 취소하고 결과를 비움 (이전 조건의 후보가 결과로 나오지 않게)
+  useEffect(() => { cancelRoll(); setRolling(false); setResult(null); setReel(null); }, [meal, maxPrice, nearOnly, mood, cats]);
 
   const candidates = useMemo(() => items.filter((r) => {
     if (!(r.meal_times ?? ["lunch", "dinner"]).includes(meal)) return false;
@@ -76,13 +78,17 @@ export default function Recommend({ items, onClose, onOpen, onShare }: { items: 
   const roll = () => {
     track("recommend");
     if (!candidates.length || rolling) return;
-    const final = pickWeighted(candidates, meal, result?.id);
+    cancelRoll();
+    const my = run.current;
+    const pool = candidates;
+    const final = pickWeighted(pool, meal, result?.id);
     setRolling(true);
     setResult(null);
     let i = 0;
     const steps = 18;
     const tick = () => {
-      setReel(candidates[Math.floor(Math.random() * candidates.length)]);
+      if (run.current !== my) return; // 취소된 회차
+      setReel(pool[Math.floor(Math.random() * pool.length)]);
       i++;
       if (i < steps) timer.current = setTimeout(tick, 45 + i * i * 1.1);
       else { setReel(final); setResult(final); setRolling(false); }

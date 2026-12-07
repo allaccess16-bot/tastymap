@@ -1,4 +1,5 @@
 /** 회사 운영 점심 셔틀 (평일) */
+import { holidayName } from "./holidays";
 import { HQ } from "./config";
 import { distanceKm } from "./geo";
 
@@ -30,18 +31,21 @@ export const ROUTE: [number, number][] = [
 
 const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
 
-/** 한국 시간 기준 지금 (분, 평일 여부) */
+/** 한국 시간 기준 지금 (분, 평일 여부, 날짜, 공휴일 이름) */
 export function seoulNow(d = new Date()) {
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", weekday: "short", hour12: false }).formatToParts(d);
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", weekday: "short", hour12: false }).formatToParts(d);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
   const min = (Number(get("hour")) % 24) * 60 + Number(get("minute"));
-  return { min, weekday: !["Sat", "Sun"].includes(get("weekday")) };
+  const ymd = `${get("year")}-${get("month")}-${get("day")}`;
+  return { min, weekday: !["Sat", "Sun"].includes(get("weekday")), ymd, holiday: holidayName(ymd) };
 }
 
 export type NextBus = { dir: "out" | "in"; bus: number; time: string; stop: StopId; inMin: number } | null;
+export type ShuttleStatus = "before" | "running" | "done" | "weekend" | "holiday";
 /** 지정 정류장(없으면 각 방향 첫 정류장)에서 다음 버스 */
-export function nextBus(now = seoulNow()): { out: NextBus; in: NextBus; status: "before" | "running" | "done" | "weekend" } {
+export function nextBus(now: { min: number; weekday: boolean; holiday?: string | null } = seoulNow()): { out: NextBus; in: NextBus; status: ShuttleStatus; holiday?: string } {
   if (!now.weekday) return { out: null, in: null, status: "weekend" };
+  if (now.holiday) return { out: null, in: null, status: "holiday", holiday: now.holiday };
   const find = (tt: typeof OUTBOUND, dir: "out" | "in"): NextBus => {
     const i = tt.buses.findIndex((b) => toMin(b[0]) >= now.min);
     return i < 0 ? null : { dir, bus: i + 1, time: tt.buses[i][0], stop: tt.stops[0], inMin: toMin(tt.buses[i][0]) - now.min };
