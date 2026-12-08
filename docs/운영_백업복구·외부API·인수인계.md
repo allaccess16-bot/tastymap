@@ -49,6 +49,7 @@ select jsonb_build_object(
 |---|---|
 | 코드 | Vercel > Deployments > 이전 배포 > **Instant Rollback** |
 | DB 011 | `scripts/db/rollback/011_rollback.sql`을 SQL 편집기에서 실행합니다. 데이터는 그대로 두고 함수와 권한만 010으로 돌아갑니다. 감사 로그, 세션, 삭제 시도 기록은 삭제됩니다. |
+| DB 012 | `supabase/migrations/012_hq_location.sql`의 좌표를 이전 값(37.5547, 126.6268)으로 바꿔 다시 실행합니다. 코드의 HQ 좌표(`lib/config.ts`)도 함께 되돌려야 합니다. |
 
 ---
 
