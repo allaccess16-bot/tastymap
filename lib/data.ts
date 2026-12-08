@@ -224,7 +224,11 @@ export async function uploadPhoto(file: File): Promise<{ url: string; thumb: str
   const id = crypto.randomUUID();
   const put = async (path: string, blob: Blob) => {
     const { error } = await sb!.storage.from("photos").upload(path, blob, { contentType: "image/jpeg", upsert: false, cacheControl: "31536000" });
-    if (error) throw new Error(`업로드 실패: ${error.message}`);
+    if (error) {
+      // 업로드 정책 거부 = 전체 업로드 한도(1시간 60파일·하루 200파일) 초과
+      if (/row-level security|violates|Unauthorized|403/i.test(error.message)) throw new Error("지금은 사진 업로드가 많아요. 잠시 후 다시 시도해 주세요");
+      throw new Error(`업로드 실패: ${error.message}`);
+    }
     return sb!.storage.from("photos").getPublicUrl(path).data.publicUrl;
   };
   const [url, t] = await Promise.all([put(`uploads/${id}.jpg`, full), put(`uploads/${id}_t.jpg`, thumb)]);

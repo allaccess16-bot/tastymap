@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:e2e": "node --test tests/e2e/*.test.mjs",
     "db:check": "bash scripts/db/check-drift.sh",
-    "db:test": "bash scripts/db/test-011.sh backups/2026-12-07_pre-phase1"
+    "db:test": "bash scripts/db/test-011.sh backups/2026-12-07_pre-phase1 && bash scripts/db/test-013.sh backups/2026-12-07_pre-phase1"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",
