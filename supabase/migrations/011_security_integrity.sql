@@ -183,7 +183,7 @@ begin
          coalesce((x->>'sig')::boolean, false),
          left(nullif(trim(p_by), ''), 20)
   from jsonb_array_elements(p_items) with ordinality as t(x, i)
-  cross join lateral (select left(trim(regexp_replace(coalesce(x->>'name', ''), '[\u200B-\u200D\u2060\uFEFF\u00AD]', '', 'g')), 40) as nm) c
+  cross join lateral (select left(trim(regexp_replace(coalesce(x->>'name', ''), '[​-‍⁠﻿­]', '', 'g')), 40) as nm) c
   where nm ~ '[가-힣A-Za-z0-9]'
   order by lower(regexp_replace(nm, '\s+', '', 'g')), i
   on conflict (restaurant_id, (lower(regexp_replace(name, '\s+', '', 'g')))) do nothing;  -- 이미 있는 메뉴·동시 요청

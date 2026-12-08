@@ -20,4 +20,4 @@ select 'grant', table_name || ':' || grantee, string_agg(privilege_type, ',' ord
   from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated') group by table_name, grantee
 
 )
-select k, count(*) n, md5(string_agg(n || '|' || v, E'\n' order by n)) h from f group by k order by k;
+select k, count(*) n, md5(string_agg(n || '|' || v, E'\n' order by n, v)) h from f group by k order by k;
