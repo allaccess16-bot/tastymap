@@ -713,7 +713,7 @@ label.check { margin-top: 10px; }
 
 /* ========== 방문 통계 ========== */
 .modal.stats-modal { width: min(720px, 100%); }
-.st-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.st-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .st-kpi { display: grid; gap: 2px; padding: 12px; border-radius: var(--r-md); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
 .st-kpi span { font-size: 12px; font-weight: 700; color: var(--muted); display: flex; align-items: center; gap: 5px; }
 .st-kpi b { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--ink); line-height: 1.1; }
@@ -750,6 +750,7 @@ label.check { margin-top: 10px; }
 .st-rank-n { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 @media (max-width: 600px) {
   .st-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st-kpis .st-kpi.live { grid-column: 1 / -1; }  /* 5칸: 지금 접속 한 줄 + 2×2 */
   .st-two { grid-template-columns: 1fr; }
   .st-kpi b { font-size: 24px; }
 }

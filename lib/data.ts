@@ -244,7 +244,7 @@ export async function setPhotoIfEmpty(id: string, url: string, thumb: string, by
 }
 
 export type AdminStats = {
-  live: number; today_visitors: number; today_views: number; total_visitors: number; total_views: number;
+  live: number; today_visitors: number; today_views: number; total_visitors: number; total_visits?: number; total_views: number;
   total_place_views: number; shares: number; recommends: number; mobile_ratio: number | null; since: string | null;
   daily: { d: string; visitors: number; views: number }[];
   top_places: { name: string; n: number }[];

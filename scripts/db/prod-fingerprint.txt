@@ -1,7 +1,7 @@
-# 운영 DB 지문 (scripts/db/fingerprint-summary.sql 결과), 2026-12-08 UTC, UPTO=013 (마이그레이션 013까지 적용 상태)
+# 운영 DB 지문 (scripts/db/fingerprint-summary.sql 결과), 2026-12-08 UTC, UPTO=014 (마이그레이션 014까지 적용 상태)
 col|136|7b5ab79b210de9ab16bea40a8ccf47bd
 con|59|b2b16abddfd5a64aefe49c7aa6c0f617
-fn|32|18bd812ffa020aaf7d5b4e05bb157264
+fn|32|ccec69d769898bd797617231c1cecd64
 grant|8|c4f4756b699e513e2820bece11c94636
 idx|21|c42725b0713078b18b0de9f7b6e0d2b4
 pol|4|74a433f8b0dba88bb32b77ce23b59d11

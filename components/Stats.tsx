@@ -87,6 +87,7 @@ export default function StatsModal({ onClose }: { onClose: () => void }) {
               <div className="st-kpi live"><span><i className="live-dot" />지금 접속 중</span><b>{fmt(s.live)}</b><small>최근 5분</small></div>
               <div className="st-kpi"><span>오늘 방문자</span><b>{fmt(s.today_visitors)}</b><small>조회 {fmt(s.today_views)}회</small></div>
               <div className="st-kpi"><span>누적 방문자</span><b>{fmt(s.total_visitors)}</b><small>브라우저 기준</small></div>
+              <div className="st-kpi"><span>총 방문</span><b>{s.total_visits == null ? "—" : fmt(s.total_visits)}</b><small>같은 사람도 하루 1회씩</small></div>
               <div className="st-kpi"><span>누적 조회수</span><b>{fmt(s.total_views)}</b><small>가게 상세 {fmt(s.total_place_views)}회</small></div>
             </div>
             <div className="st-mini">
